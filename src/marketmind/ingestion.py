@@ -10,7 +10,9 @@ from marketmind.config import Settings
 from marketmind.errors import DataContractError
 from marketmind.registry import (
     DatasetRecord,
+    load_registry,
     register_dataset,
+    resolve_storage_path,
     write_dataset_parquet,
 )
 
@@ -49,3 +51,23 @@ def ingest_dataset(
                 f"Newly written dataset cleanup also failed: {cleanup_error}"
             )
         raise
+
+
+def load_dataset(settings: Settings, dataset_id: str) -> pd.DataFrame:
+    """Load a registered dataset from its Parquet file without modifying it."""
+    if not isinstance(dataset_id, str) or not dataset_id.strip():
+        raise DataContractError("dataset_id must be a non-empty string")
+
+    record = next(
+        (
+            registered_record
+            for registered_record in load_registry(settings)
+            if registered_record.metadata.dataset_id == dataset_id
+        ),
+        None,
+    )
+    if record is None:
+        raise DataContractError(f"dataset_id {dataset_id!r} is not registered")
+
+    dataset_path = resolve_storage_path(settings, record)
+    return pd.read_parquet(dataset_path, engine="pyarrow")

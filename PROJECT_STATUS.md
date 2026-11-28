@@ -9,9 +9,9 @@ MM-024 implemented registry registration/update writes. MM-026 adds
 metadata-only updates with immutable dataset identity and storage paths.
 MM-028 has a user-authorized re-baselined scope for a Parquet dataset file
 writer; it is not claimed as a recovered original backlog requirement. It is
-complete, committed, and CI-verified. The MM-029 ingestion orchestrator is
-implemented and awaiting code review; a broader
-ingestion pipeline remains pending.
+complete, committed, and CI-verified. MM-029 is complete, committed, pushed,
+and CI-verified. MM-030 adds registered Parquet dataset loading and is
+implemented pending user review; MM-031 and later work remain pending.
 
 ### Completed
 
@@ -96,8 +96,8 @@ ingestion pipeline remains pending.
   `tests/test_backend_registry.py`, and updated `PROJECT_STATUS.md`.
 - At the MM-023 completion point, MM-024 and later work had not started.
 
-- **MM-024 — Registry Registration & Update Operations:** implementation
-  complete and awaiting code review approval. It adds
+- **MM-024 — Registry Registration & Update Operations:** complete, committed
+  as `f6bf96c`, pushed to `main`, and CI-verified. It adds
   `register_dataset(settings, record)` and
   `update_dataset(settings, record)` while preserving the version 1 registry
   schema and existing loader API. Both validate inputs and the complete
@@ -125,7 +125,7 @@ ingestion pipeline remains pending.
   because `.pytest_cache` is not writable. `TEMP` and `TMP` were set to a
   temporary directory under the writable workspace for test runs.
 - MM-025 registration capability was implemented as part of MM-024. MM-026 is
-  implemented and awaiting review.
+  complete, committed as `9cf79e1`, pushed to `main`, and CI-verified.
 
 - **MM-026 — Metadata-only Updates with Immutable Identity/Storage Fields:**
   implemented `update_dataset_metadata(settings, dataset_id, metadata)`.
@@ -142,8 +142,8 @@ ingestion pipeline remains pending.
   returned WinError 1314. Pytest emitted one cache warning because
   `.pytest_cache` is not writable; `TEMP` and `TMP` were set to a workspace
   temporary directory.
-- MM-026 implementation is complete and awaiting review. MM-027 and later
-  issues had not started at the MM-026 completion point.
+- At the MM-026 completion point, MM-027 and later issues had not started.
+  MM-026 is complete, committed as `9cf79e1`, pushed to `main`, and CI-verified.
 
 - **MM-027 — Legacy Registry Compatibility / Explicit Migration Policy:**
   confirmed and tested versioned schema v1 as the canonical writable format.
@@ -164,9 +164,9 @@ ingestion pipeline remains pending.
   returned WinError 1314. Pytest emitted one cache warning because
   `.pytest_cache` is not writable; `TEMP` and `TMP` were set to a workspace
   temporary directory.
-- MM-027 implementation is complete and awaiting code review. At MM-027
-  completion, MM-028 and later issues had not started. No commit or push was
-  performed.
+- MM-027 is complete, committed as `5b43f42`, pushed to `main`, and CI-verified.
+  At MM-027 completion, MM-028 and later issues had not started; this historical
+  note describes the project state at that time.
 
 - **MM-028 — Parquet Dataset File Writer (Re-baselined Scope):** implements
   `write_dataset_parquet(settings, record, dataframe, *, overwrite=False)` as
@@ -195,8 +195,9 @@ ingestion pipeline remains pending.
   privilege unavailable). Pytest emitted one cache warning because
   `.pytest_cache` is not writable; `TEMP` and `TMP` were set to a workspace
   temporary directory.
-- MM-028 is complete, committed, and CI-verified. Its re-baselined scope is
-  documented above; the original backlog requirement was not recovered.
+- MM-028 is complete, committed as `149fc4f`, pushed to `main`, and CI-verified.
+  Its re-baselined scope is documented above; the original backlog requirement
+  was not recovered.
 
 - **MM-029 — Dataset Ingestion Orchestrator:** added the public API
   `marketmind.ingestion.ingest_dataset(settings, record, dataframe) ->
@@ -219,16 +220,35 @@ ingestion pipeline remains pending.
   tests skipped because Windows returned WinError 1314. Pytest emitted one
   cache permission warning; `TEMP` and `TMP` were set to a workspace temporary
   directory.
-- MM-029 implementation is complete and awaiting code review. MM-030 and
-  later issues remain pending. No commit or push was performed.
+- MM-029 is complete, committed as `33acf10`, pushed to `main`, and verified
+  successfully by GitHub Actions CI, as confirmed by the project owner.
+
+- **MM-030 — Load Registered Parquet Datasets (re-baselined scope):** added
+  `marketmind.ingestion.load_dataset(settings, dataset_id) -> pandas.DataFrame`.
+  It validates the ID, finds the record through `load_registry()`, resolves the
+  storage path through `resolve_storage_path()`, and reads with PyArrow via
+  `pandas.read_parquet()`. Unknown IDs raise `DataContractError`; registry,
+  path-resolution, missing-file, and Parquet decoding errors propagate. The
+  operation does not modify registry or dataset bytes.
+- Added focused tests in `tests/test_ingestion.py` for record selection and
+  DataFrame equality, invalid and unknown IDs, missing dataset files, invalid
+  Parquet data, registry format errors, explicit resolver use, and preservation
+  of registry/dataset bytes.
+- Verification on Python 3.13.7: compileall, Ruff, focused ingestion tests,
+  full pytest, and `git diff --check` passed. The focused ingestion tests
+  reported 18 passed and 1 skipped. The full suite reported 173 passed, 8
+  skipped, 0 failed, and 0 errors. All eight skips were symlink tests blocked
+  by Windows `WinError 1314`; pytest also reported a cache permission warning.
+- MM-030 implementation is complete and awaiting user review. MM-031 and later
+  issues remain pending. No commit or push was performed for MM-030.
 
 ### Verification
 
 - `python -m compileall -q src app tests`: passed (exit code 0).
 - `python -m ruff check .`: passed (exit code 0).
 - `python -m pytest -v`, with PowerShell `TEMP` and `TMP` pointed to a temporary
-  directory under the writable workspace: 164 passed, 7 skipped, 0 failed, and
-  0 errors (exit code 0). All seven symlink tests skipped because Windows
+  directory under the writable workspace: 173 passed, 8 skipped, 0 failed, and
+  0 errors (exit code 0). All eight symlink tests skipped because Windows
   returned `WinError 1314` (symlink privilege unavailable). Pytest emitted a
   cache warning because `.pytest_cache` is not writable here.
 - `git diff --check`: passed.
@@ -240,4 +260,4 @@ ingestion pipeline remains pending.
 
 ### Remaining work
 
-- MM-030 and later registry/ingestion work remains pending.
+- MM-031 and later registry/ingestion work remains pending.
