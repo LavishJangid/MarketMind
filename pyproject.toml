@@ -14,6 +14,8 @@ classifiers = [
     "Programming Language :: Python :: 3 :: Only",
 ]
 dependencies = [
+    "pandas>=2.2",
+    "pyarrow>=18.0",
     "plotly>=5.24",
     "streamlit>=1.39",
 ]

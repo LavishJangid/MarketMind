@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import pandas as pd
+
 from marketmind.config import Settings
 from marketmind.contracts import DatasetMetadata
 from marketmind.errors import DataContractError, MarketMindError
@@ -374,3 +376,65 @@ def update_dataset_metadata(
     )
     _write_registry(settings, updated)
     return next(record for record in updated if record.metadata.dataset_id == dataset_id)
+
+
+def write_dataset_parquet(
+    settings: Settings,
+    record: DatasetRecord,
+    dataframe: pd.DataFrame,
+    *,
+    overwrite: bool = False,
+) -> Path:
+    """Write a DataFrame as Parquet without mutating registry metadata.
+
+    Empty DataFrames are allowed and written with their declared columns and
+    dtypes. Existing destinations are refused unless ``overwrite`` is true.
+    No-overwrite publication uses a same-filesystem hard link so a concurrent
+    destination cannot be replaced. Filesystems that do not support hard links
+    fail explicitly; publication never falls back to a clobbering operation.
+    """
+    _validate_record(record)
+    if not isinstance(dataframe, pd.DataFrame):
+        raise DataContractError("dataframe must be a pandas DataFrame")
+    if not isinstance(overwrite, bool):
+        raise DataContractError("overwrite must be a boolean")
+
+    destination = resolve_storage_path(settings, record)
+    if destination.exists() and not overwrite:
+        raise FileExistsError(f"Dataset file already exists: {destination}")
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=destination.parent,
+            prefix=f".{destination.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temporary_file:
+            temporary_path = temporary_file.name
+
+        dataframe.to_parquet(temporary_path, engine="pyarrow")
+        with open(temporary_path, "rb+") as completed_file:
+            completed_file.flush()
+            os.fsync(completed_file.fileno())
+        if overwrite:
+            os.replace(temporary_path, destination)
+        else:
+            os.link(temporary_path, destination)
+            os.unlink(temporary_path)
+        temporary_path = None
+    except BaseException as write_error:
+        if temporary_path is not None:
+            try:
+                os.unlink(temporary_path)
+            except FileNotFoundError:
+                pass
+            except OSError as cleanup_error:
+                write_error.add_note(
+                    f"Temporary dataset file cleanup also failed: {cleanup_error}"
+                )
+        raise
+
+    return destination

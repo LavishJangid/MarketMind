@@ -7,7 +7,9 @@ MM-021 added the backend dataset record value object, MM-022 added safe storage
 path resolution, MM-023 added read-only backend registry loading/listing, and
 MM-024 implemented registry registration/update writes. MM-026 adds
 metadata-only updates with immutable dataset identity and storage paths.
-Dataset ingestion remains pending.
+MM-028 has a user-authorized re-baselined scope for a Parquet dataset file
+writer; it is not claimed as a recovered original backlog requirement. A full
+ingestion workflow remains pending.
 
 ### Completed
 
@@ -160,7 +162,38 @@ Dataset ingestion remains pending.
   returned WinError 1314. Pytest emitted one cache warning because
   `.pytest_cache` is not writable; `TEMP` and `TMP` were set to a workspace
   temporary directory.
-- MM-027 implementation is complete and awaiting code review. MM-028 and later
+- MM-027 implementation is complete and awaiting code review. At MM-027
+  completion, MM-028 and later issues had not started. No commit or push was
+  performed.
+
+- **MM-028 — Parquet Dataset File Writer (Re-baselined Scope):** implements
+  `write_dataset_parquet(settings, record, dataframe, *, overwrite=False)` as
+  a focused ingestion building block. The DataFrame is validated and written
+  using the PyArrow Parquet engine to the destination resolved by
+  `resolve_storage_path`. Missing parent directories are created only after
+  validation and the overwrite check. A unique same-directory temporary file
+  is fsynced; default publication uses `os.link()` for atomic no-clobber
+  creation, while `overwrite=True` publishes with `os.replace()`. Unsupported
+  hard-link publication errors propagate without a clobbering fallback.
+  Cleanup errors are attached to the original write/publication exception
+  instead of hiding it. Existing dataset files are refused by default.
+- Empty DataFrames are allowed; their columns and dtypes are persisted and
+  covered by a read-back test. The writer does not register or update registry
+  metadata. Added runtime dependencies `pandas>=2.2` and `pyarrow>=18.0`; the
+  active environment has pandas 3.1.1 and PyArrow 26.0.1 installed.
+- Added `tests/test_parquet_writer.py` for Parquet round trips, nested paths,
+  empty frames, overwrite behavior, invalid inputs and paths, serialization and
+  replacement failures, a destination-creation race, temporary-file cleanup,
+  and separation from registry mutation. Existing registry tests remain
+  unchanged.
+- Verification on Python 3.13.7: `python -m compileall -q src app tests`,
+  `python -m ruff check .`, and `git diff --check` passed. `python -m pytest -v`
+  completed with 155 passed, 7 skipped, 0 failed, and 0 errors. The seven
+  symlink tests skipped because Windows returned WinError 1314 (symlink
+  privilege unavailable). Pytest emitted one cache warning because
+  `.pytest_cache` is not writable; `TEMP` and `TMP` were set to a workspace
+  temporary directory.
+- MM-028 implementation is complete and awaiting review. MM-029 and later
   issues have not started. No commit or push was performed.
 
 ### Verification
@@ -168,8 +201,8 @@ Dataset ingestion remains pending.
 - `python -m compileall -q src app tests`: passed (exit code 0).
 - `python -m ruff check .`: passed (exit code 0).
 - `python -m pytest -v`, with PowerShell `TEMP` and `TMP` pointed to a temporary
-  directory under the writable workspace: 145 passed, 6 skipped, 0 failed, and
-  0 errors (exit code 0). All six symlink tests skipped because Windows
+  directory under the writable workspace: 155 passed, 7 skipped, 0 failed, and
+  0 errors (exit code 0). All seven symlink tests skipped because Windows
   returned `WinError 1314` (symlink privilege unavailable). Pytest emitted a
   cache warning because `.pytest_cache` is not writable here.
 - `git diff --check`: passed.
@@ -181,4 +214,4 @@ Dataset ingestion remains pending.
 
 ### Remaining work
 
-- MM-028 and later registry/ingestion work remains pending.
+- MM-029 and later registry/ingestion work remains pending.
