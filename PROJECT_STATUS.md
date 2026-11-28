@@ -8,8 +8,10 @@ path resolution, MM-023 added read-only backend registry loading/listing, and
 MM-024 implemented registry registration/update writes. MM-026 adds
 metadata-only updates with immutable dataset identity and storage paths.
 MM-028 has a user-authorized re-baselined scope for a Parquet dataset file
-writer; it is not claimed as a recovered original backlog requirement. A full
-ingestion workflow remains pending.
+writer; it is not claimed as a recovered original backlog requirement. It is
+complete, committed, and CI-verified. The MM-029 ingestion orchestrator is
+implemented and awaiting code review; a broader
+ingestion pipeline remains pending.
 
 ### Completed
 
@@ -193,15 +195,39 @@ ingestion workflow remains pending.
   privilege unavailable). Pytest emitted one cache warning because
   `.pytest_cache` is not writable; `TEMP` and `TMP` were set to a workspace
   temporary directory.
-- MM-028 implementation is complete and awaiting review. MM-029 and later
-  issues have not started. No commit or push was performed.
+- MM-028 is complete, committed, and CI-verified. Its re-baselined scope is
+  documented above; the original backlog requirement was not recovered.
+
+- **MM-029 — Dataset Ingestion Orchestrator:** added the public API
+  `marketmind.ingestion.ingest_dataset(settings, record, dataframe) ->
+  DatasetRecord`. It writes through `write_dataset_parquet()` with overwrite
+  disabled, then registers through `register_dataset()`, returning the
+  registered record. It does not duplicate serialization or registry logic.
+- If writing fails, registration is not attempted. If registration fails after
+  a successful write, the orchestrator removes that output file and re-raises
+  the registration exception. Cleanup failures are attached as exception
+  notes. Pre-existing dataset files are protected by the writer's no-clobber
+  behavior; the registry/data-file workflow does not provide multi-process
+  transaction guarantees.
+- Added `tests/test_ingestion.py` for success/read-back, validation failures,
+  write failure, duplicate-ID rollback, pre-existing file protection,
+  corrupt/legacy registry failures, unrelated record preservation, and rollback
+  cleanup failure behavior.
+- Verification on Python 3.13.7: compileall, Ruff, and `git diff --check`
+  passed. The dedicated ingestion tests reported 9 passed. The full suite
+  reported 164 passed, 7 skipped, 0 failed, and 0 errors. All seven symlink
+  tests skipped because Windows returned WinError 1314. Pytest emitted one
+  cache permission warning; `TEMP` and `TMP` were set to a workspace temporary
+  directory.
+- MM-029 implementation is complete and awaiting code review. MM-030 and
+  later issues remain pending. No commit or push was performed.
 
 ### Verification
 
 - `python -m compileall -q src app tests`: passed (exit code 0).
 - `python -m ruff check .`: passed (exit code 0).
 - `python -m pytest -v`, with PowerShell `TEMP` and `TMP` pointed to a temporary
-  directory under the writable workspace: 155 passed, 7 skipped, 0 failed, and
+  directory under the writable workspace: 164 passed, 7 skipped, 0 failed, and
   0 errors (exit code 0). All seven symlink tests skipped because Windows
   returned `WinError 1314` (symlink privilege unavailable). Pytest emitted a
   cache warning because `.pytest_cache` is not writable here.
@@ -214,4 +240,4 @@ ingestion workflow remains pending.
 
 ### Remaining work
 
-- MM-029 and later registry/ingestion work remains pending.
+- MM-030 and later registry/ingestion work remains pending.
