@@ -163,3 +163,109 @@ def test_validation_does_not_modify_dataframe() -> None:
     )
 
     pd.testing.assert_frame_equal(dataframe, original)
+
+def test_infer_dataframe_schema_returns_exact_pandas_dtype_mapping() -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    dataframe = pd.DataFrame(
+        {
+            "order_id": pd.Series([1, 2], dtype="int64"),
+            "amount": pd.Series([10.5, 12.0], dtype="float64"),
+            "comment": pd.Series(["ok", None], dtype="object"),
+            "nullable_count": pd.Series([1, None], dtype="Int64"),
+        }
+    )
+
+    inferred = infer_dataframe_schema(dataframe)
+
+    assert dict(inferred) == {
+        "order_id": "int64",
+        "amount": "float64",
+        "comment": "object",
+        "nullable_count": "Int64",
+    }
+    assert tuple(inferred) == tuple(dataframe.columns)
+
+
+def test_inferred_schema_can_be_passed_directly_to_schema_validator() -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    dataframe = pd.DataFrame(
+        {
+            "order_id": pd.Series([1, 2], dtype="int64"),
+            "comment": pd.Series(["ok", None], dtype="object"),
+        }
+    )
+
+    inferred = infer_dataframe_schema(dataframe)
+    result = validate_dataframe_schema(
+        dataframe,
+        inferred,
+        nullable_columns=("comment",),
+    )
+
+    assert result.is_valid
+
+
+def test_inferred_schema_is_immutable() -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    inferred = infer_dataframe_schema(pd.DataFrame({"order_id": [1]}))
+
+    with pytest.raises(TypeError):
+        inferred["order_id"] = "float64"  # type: ignore[index]
+
+
+def test_infer_dataframe_schema_rejects_non_dataframe_input() -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    with pytest.raises(DataContractError, match="pandas DataFrame"):
+        infer_dataframe_schema({"order_id": [1]})  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        ["order_id", "order_id"],
+        ["order_id", ""],
+        ["order_id", "   "],
+        ["order_id", 2],
+    ],
+    ids=["duplicate", "empty", "whitespace", "non-string"],
+)
+def test_infer_dataframe_schema_rejects_invalid_column_labels(
+    columns: list[object],
+) -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    dataframe = pd.DataFrame([[1, 2]], columns=columns)
+
+    with pytest.raises(DataContractError):
+        infer_dataframe_schema(dataframe)
+
+
+def test_infer_dataframe_schema_supports_zero_column_dataframe() -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    inferred = infer_dataframe_schema(pd.DataFrame(index=[0, 1]))
+
+    assert dict(inferred) == {}
+    with pytest.raises(TypeError):
+        inferred["new_column"] = "int64"  # type: ignore[index]
+
+
+def test_infer_dataframe_schema_does_not_modify_input() -> None:
+    from marketmind.schema import infer_dataframe_schema
+
+    dataframe = pd.DataFrame(
+        {
+            "order_id": pd.Series([1, None], dtype="Int64"),
+            "comment": pd.Series(["ok", None], dtype="object"),
+        }
+    )
+    original = dataframe.copy(deep=True)
+
+    infer_dataframe_schema(dataframe)
+
+    pd.testing.assert_frame_equal(dataframe, original)
+
