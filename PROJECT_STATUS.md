@@ -308,5 +308,8 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   rejected with DataContractError. Nullability is deliberately not inferred;
   callers declare nullable columns explicitly. Empty-column DataFrames return
   an empty immutable mapping. Focused tests cover dtype fidelity, direct reuse,
-  immutability, invalid labels, empty frames, and input preservation. CI
-  verification is pending.
+  immutability, invalid labels, empty frames, and input preservation. GitHub
+  Actions on Python 3.12 passed: compileall, Ruff, and the full pytest suite
+  (240 passed, 0 skipped, 0 failures, 0 errors). The verified test run was
+  triggered from the implementation/test commits; the final follow-up commit
+  only consolidates imports and formatting.
