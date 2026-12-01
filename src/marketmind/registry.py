@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -372,7 +372,12 @@ def update_dataset_metadata(
         raise DataContractError(f"dataset_id {dataset_id!r} is not registered")
 
     updated = tuple(
-        DatasetRecord(metadata, record.storage_path)
+        DatasetRecord(
+            replace(metadata, schema=record.metadata.schema)
+            if metadata.schema is None and record.metadata.schema is not None
+            else metadata,
+            record.storage_path,
+        )
         if record.metadata.dataset_id == dataset_id
         else record
         for record in records
