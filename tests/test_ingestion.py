@@ -607,3 +607,133 @@ def test_preview_dataset_propagates_invalid_parquet_without_mutation(
 
     assert destination.read_bytes() == original
     assert registry_path.read_bytes() == registry_bytes
+
+
+def test_ingest_dataset_validates_schema_before_writing_and_registering(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    dataframe = _dataframe()
+    original = dataframe.copy(deep=True)
+
+    def write_must_not_run(*_args: object, **_kwargs: object) -> Path:
+        pytest.fail("Parquet writing must not run when schema validation fails")
+
+    def register_must_not_run(*_args: object, **_kwargs: object) -> DatasetRecord:
+        pytest.fail("registration must not run when schema validation fails")
+
+    monkeypatch.setattr(ingestion_api, "write_dataset_parquet", write_must_not_run)
+    monkeypatch.setattr(ingestion_api, "register_dataset", register_must_not_run)
+
+    with pytest.raises(DataContractError, match="missing columns: customer_id"):
+        ingestion_api.ingest_dataset(
+            settings,
+            record,
+            dataframe,
+            expected_schema={
+                "order_id": "int64",
+                "amount": "float64",
+                "customer_id": "object",
+            },
+        )
+
+    pd.testing.assert_frame_equal(dataframe, original)
+    assert not settings.data_dir.exists()
+
+
+@pytest.mark.parametrize(
+    ("dataframe", "expected_schema", "nullable_columns", "message"),
+    [
+        (
+            pd.DataFrame({"order_id": [1], "amount": [2.5]}),
+            {"order_id": "int64", "amount": "int64"},
+            (),
+            "dtype mismatches: amount expected int64, got float64",
+        ),
+        (
+            pd.DataFrame(
+                {"order_id": pd.Series([1, None], dtype="Int64"), "amount": [2.5, 3.5]}
+            ),
+            {"order_id": "Int64", "amount": "float64"},
+            (),
+            "null violations: order_id",
+        ),
+    ],
+    ids=["dtype-mismatch", "required-null"],
+)
+def test_ingest_dataset_rejects_invalid_schema_without_filesystem_changes(
+    tmp_path: Path,
+    dataframe: pd.DataFrame,
+    expected_schema: dict[str, str],
+    nullable_columns: tuple[str, ...],
+    message: str,
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+
+    with pytest.raises(DataContractError, match=message):
+        ingestion_api.ingest_dataset(
+            settings,
+            _record(),
+            dataframe,
+            expected_schema=expected_schema,
+            nullable_columns=nullable_columns,
+        )
+
+    assert not settings.data_dir.exists()
+
+
+def test_ingest_dataset_accepts_declared_nullable_columns(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    dataframe = pd.DataFrame(
+        {
+            "order_id": pd.Series([1, 2], dtype="int64"),
+            "customer_note": pd.Series(["gift", None], dtype="object"),
+        }
+    )
+
+    returned = ingestion_api.ingest_dataset(
+        settings,
+        record,
+        dataframe,
+        expected_schema={"order_id": "int64", "customer_note": "object"},
+        nullable_columns=("customer_note",),
+    )
+
+    assert returned == record
+    stored = pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow")
+    pd.testing.assert_frame_equal(stored, dataframe)
+    assert load_registry(settings) == (record,)
+
+
+def test_ingest_dataset_without_schema_remains_backward_compatible(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    dataframe = _dataframe()
+
+    returned = ingestion_api.ingest_dataset(settings, record, dataframe)
+
+    assert returned == record
+    pd.testing.assert_frame_equal(
+        pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow"),
+        dataframe,
+    )
+
+
+def test_ingest_dataset_rejects_nullable_columns_without_schema_before_mutation(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+
+    with pytest.raises(DataContractError, match="cannot be supplied without expected_schema"):
+        ingestion_api.ingest_dataset(
+            settings,
+            _record(),
+            _dataframe(),
+            nullable_columns=("amount",),
+        )
+
+    assert not settings.data_dir.exists()
