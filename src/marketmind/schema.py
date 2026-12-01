@@ -139,3 +139,43 @@ def validate_dataframe_schema(
         null_counts=MappingProxyType(null_counts),
         observed_columns=observed_columns,
     )
+
+def infer_dataframe_schema(dataframe: pd.DataFrame) -> Mapping[str, str]:
+    """Infer an immutable column-to-pandas-dtype mapping from a DataFrame.
+
+    Dtype strings use the same representation as str(series.dtype), so
+    the returned mapping can be passed directly as expected_schema to
+    validate_dataframe_schema or ingest_dataset. This function does
+    not infer nullability: callers must explicitly declare nullable columns
+    when validating or ingesting.
+
+    DataFrames with no columns produce an empty immutable mapping. Column
+    labels must otherwise be unique, non-empty strings. The input is never
+    modified.
+    """
+    if not isinstance(dataframe, pd.DataFrame):
+        raise DataContractError("dataframe must be a pandas DataFrame")
+
+    columns = tuple(dataframe.columns)
+    if any(not isinstance(column, str) or not column.strip() for column in columns):
+        raise DataContractError(
+            "DataFrame column labels must be non-empty strings"
+        )
+
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for column in columns:
+        if column in seen and column not in duplicates:
+            duplicates.append(column)
+        seen.add(column)
+    if duplicates:
+        raise DataContractError(
+            "DataFrame column labels must be unique: " + ", ".join(duplicates)
+        )
+
+    inferred = {
+        column: str(dataframe.iloc[:, position].dtype)
+        for position, column in enumerate(columns)
+    }
+    return MappingProxyType(inferred)
+
