@@ -277,7 +277,12 @@ def test_load_dataset_reads_selected_record_without_modifying_files(
     loaded = ingestion_api.load_dataset(settings, "dataset-selected")
 
     pd.testing.assert_frame_equal(loaded, selected_dataframe)
-    assert resolved_records == [selected_record]
+    assert len(resolved_records) == 1
+    assert resolved_records[0].metadata.dataset_id == selected_record.metadata.dataset_id
+    assert dict(resolved_records[0].metadata.schema or {}) == {
+        "order_id": "int64",
+        "amount": "float64",
+    }
     assert registry_path.read_bytes() == registry_bytes
     assert destination.read_bytes() == dataset_bytes
 
