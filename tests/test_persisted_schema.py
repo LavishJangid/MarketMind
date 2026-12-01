@@ -151,3 +151,25 @@ def test_registry_rejects_malformed_persisted_schema(tmp_path: Path) -> None:
 
     with pytest.raises(DataContractError, match="schema dtype"):
         load_registry(settings)
+
+
+def test_metadata_only_update_preserves_existing_schema_when_omitted(
+    tmp_path: Path,
+) -> None:
+    from marketmind.registry import update_dataset_metadata
+
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record(schema={"order_id": "int64"})
+    register_dataset(settings, record)
+    replacement = DatasetMetadata(
+        dataset_id=record.metadata.dataset_id,
+        name="Updated Orders",
+        industry="retail",
+        created_at=datetime(2026, 2, 1, tzinfo=UTC),
+    )
+
+    updated = update_dataset_metadata(settings, record.metadata.dataset_id, replacement)
+
+    assert updated.metadata.name == "Updated Orders"
+    assert dict(updated.metadata.schema or {}) == {"order_id": "int64"}
+    assert load_registry(settings)[0] == updated
