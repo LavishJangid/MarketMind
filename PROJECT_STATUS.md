@@ -486,3 +486,24 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-044 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
 - GitHub Actions run #46709466161 passed on Python 3.12: compileall, Ruff, and the full pytest suite (343 passed, 0 skipped, 0 failures, 0 errors). PR #18 was merged to main as 96b89ce1594c0ec457698207300b602cc5dc16b0 on 2026-12-01.
+
+
+### MM-045 — Retail Customer Cohort and Retention Analysis (re-baselined scope)
+
+- Added marketmind.retail_cohorts.calculate_customer_cohort_retention for
+  first-purchase-month cohorts, monthly active distinct customers, cohort size,
+  zero-based cohort age, and retention rates.
+- Missing activity months within the observed horizon are represented as zero.
+  No months beyond the observation month are generated. The final month is
+  flagged partial unless the observation cutoff is its calendar month-end.
+  Callers may supply observation_end to assert a later data-coverage boundary;
+  by default the latest transaction date is used.
+- Added build_cohort_retention_matrix; NaN cells represent cohort ages beyond
+  that cohort's observed window, not zero retention.
+- Missing/invalid customer IDs are excluded without inventing identities.
+  Added tests for repeat activity, zero-activity months, year boundaries,
+  partial/full observation months, invalid cutoffs, empty data, matrix output,
+  determinism, and input immutability.
+- Scope re-baselined because the original MM-045 backlog description was not
+  present in the repository or accessible GitHub issues. No new dependency.
+- Verification pending GitHub Actions.
