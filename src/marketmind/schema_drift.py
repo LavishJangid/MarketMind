@@ -51,7 +51,7 @@ def _arrow_type_matches_dtype(arrow_type: pa.DataType, expected_dtype: str) -> b
 
     # Pandas object and StringDtype columns both use Arrow string storage.
     return (
-        expected_dtype == "string"
+        expected_dtype in {"object", "str", "string"}
         and (pa.types.is_string(arrow_type) or pa.types.is_large_string(arrow_type))
     ) or (
         expected_dtype == "object" and (
