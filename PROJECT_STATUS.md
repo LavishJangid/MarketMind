@@ -274,25 +274,24 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - The presentation-layer Streamlit startup and HTTP health checks were verified
   previously; they were not rerun for MM-023.
 
-### Remaining work
+### Completed work — latest issues
 
-- **MM-033 — Dataset Schema Validation:** implemented a standalone validation
-  API in `marketmind.schema.validate_dataframe_schema(dataframe,
-  expected_schema, *, nullable_columns=())`. The expected schema maps required
-  column names to exact pandas dtype strings. The immutable
-  `SchemaValidationResult` reports missing columns, dtype mismatches,
-  duplicate column names, per-column null counts, and null violations.
-- Null counts are reported for every observed column. Nulls invalidate only
-  required columns not explicitly declared nullable. Unexpected columns are
-  retained in diagnostics but are not rejected by this scope. Malformed
-  DataFrames/schema arguments raise the existing `DataContractError`.
-  Validation is read-only and adds no dependencies.
-- Added `tests/test_schema_validation.py` for valid schemas, missing columns,
-  dtype mismatches, duplicate labels, nullability, unexpected-column
-  diagnostics, malformed inputs, immutable results, and input preservation.
-- Verification on GitHub Actions Python 3.12: compileall, Ruff, and the full
-  pytest suite passed. The full suite reported 224 passed, 0 skipped, 0 failed,
-  and 0 errors. This was run on the final implementation/test commit; local
-  execution was not available through the GitHub connector.
-- MM-033 is implemented on `feat/mm-033-schema-validation`; GitHub Actions
-  run #25 passed. Pull Request #2 is open and has not yet been merged.
+- **MM-033 — Dataset Schema Validation:** added the standalone
+  `marketmind.schema.validate_dataframe_schema(dataframe, expected_schema,
+  *, nullable_columns=())` API. It reports missing columns, exact pandas
+  dtype mismatches, duplicate names, null counts, and required-column null
+  violations through immutable result objects. Unexpected columns remain
+  diagnostic-only. Validation is read-only. The GitHub Actions Python 3.12
+  suite passed with 224 passed, 0 skipped, 0 failures, and 0 errors.
+- MM-033 was merged to `main` via PR #2 as
+  `73c17ff90037f97c0000a669f1cc621f69dee15f` on 2026-12-01.
+- **MM-034 — Schema Validation in Dataset Ingestion:** integrates the existing
+  schema validator into `ingest_dataset()` through optional keyword-only
+  `expected_schema` and `nullable_columns` arguments. When a schema is
+  supplied, required columns, exact dtypes, duplicate labels, and required
+  non-null constraints are checked before the Parquet writer or registry is
+  called. Declared nullable columns may contain nulls. Omitting the schema
+  preserves the existing call behavior. Validation failures raise
+  `DataContractError` and leave the dataset directory, Parquet files, and
+  registry untouched. Focused tests cover validation failures, nullability,
+  and backward compatibility. Implementation and CI verification are pending.
