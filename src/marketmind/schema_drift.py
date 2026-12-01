@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -41,7 +42,7 @@ class SchemaDriftResult:
 def _arrow_type_matches_dtype(arrow_type: pa.DataType, expected_dtype: str) -> bool:
     """Compare Arrow storage types with the pandas dtype strings saved at ingestion."""
     try:
-        actual_dtype = str(arrow_type.to_pandas_dtype())
+        actual_dtype = str(np.dtype(arrow_type.to_pandas_dtype()))
     except (NotImplementedError, TypeError, ValueError):
         return False
 
@@ -50,7 +51,8 @@ def _arrow_type_matches_dtype(arrow_type: pa.DataType, expected_dtype: str) -> b
 
     # Pandas object and StringDtype columns both use Arrow string storage.
     return (
-        expected_dtype == "string" and pa.types.is_string(arrow_type)
+        expected_dtype == "string"
+        and (pa.types.is_string(arrow_type) or pa.types.is_large_string(arrow_type))
     ) or (
         expected_dtype == "object" and (
             pa.types.is_string(arrow_type) or pa.types.is_large_string(arrow_type)
