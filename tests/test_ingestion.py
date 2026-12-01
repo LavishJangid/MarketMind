@@ -386,3 +386,125 @@ def test_load_dataset_rejects_registered_path_symlink_outside_data_root(
     assert registry_path.read_bytes() == registry_bytes
     assert outside_dataset.read_bytes() == outside_bytes
     assert list(outside_dir.iterdir()) == [outside_dataset]
+
+
+def test_inspect_dataset_reads_metadata_without_loading_or_mutating_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    dataframe = _dataframe()
+    destination = settings.data_dir / record.storage_path
+    destination.parent.mkdir(parents=True)
+    dataframe.to_parquet(destination, engine="pyarrow")
+    register_dataset(settings, record)
+    registry_path = settings.data_dir / "registry.json"
+    registry_bytes = registry_path.read_bytes()
+    dataset_bytes = destination.read_bytes()
+    before = sorted(path.relative_to(settings.data_dir) for path in settings.data_dir.rglob("*"))
+
+    def fail_read_parquet(*args: object, **kwargs: object) -> pd.DataFrame:
+        raise AssertionError("inspect_dataset must not load a DataFrame")
+
+    monkeypatch.setattr(pd, "read_parquet", fail_read_parquet)
+    result = ingestion_api.inspect_dataset(settings, record.metadata.dataset_id)
+
+    assert result.dataset_id == "dataset-001"
+    assert result.row_count == 2
+    assert result.column_count == 2
+    assert [(column.name, column.data_type) for column in result.columns] == [
+        ("order_id", "int64"),
+        ("amount", "double"),
+    ]
+    assert result.file_size_bytes == len(dataset_bytes)
+    assert registry_path.read_bytes() == registry_bytes
+    assert destination.read_bytes() == dataset_bytes
+    after = sorted(path.relative_to(settings.data_dir) for path in settings.data_dir.rglob("*"))
+    assert after == before
+    with pytest.raises(AttributeError):
+        result.row_count = 99  # type: ignore[misc]
+
+
+def test_inspect_dataset_supports_zero_row_parquet(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    dataframe = pd.DataFrame(
+        {
+            "order_id": pd.Series(dtype="int64"),
+            "amount": pd.Series(dtype="float64"),
+        }
+    )
+    destination = settings.data_dir / record.storage_path
+    destination.parent.mkdir(parents=True)
+    dataframe.to_parquet(destination, engine="pyarrow")
+    register_dataset(settings, record)
+
+    result = ingestion_api.inspect_dataset(settings, record.metadata.dataset_id)
+
+    assert result.row_count == 0
+    assert result.column_count == 2
+    assert [column.name for column in result.columns] == ["order_id", "amount"]
+
+
+@pytest.mark.parametrize("dataset_id", [None, "", " \t", 123, object()])
+def test_inspect_dataset_rejects_invalid_ids(tmp_path: Path, dataset_id: object) -> None:
+    with pytest.raises(DataContractError, match="non-empty string"):
+        ingestion_api.inspect_dataset(Settings(data_dir=tmp_path / "data"), dataset_id)  # type: ignore[arg-type]
+
+
+def test_inspect_dataset_rejects_unknown_id(tmp_path: Path) -> None:
+    with pytest.raises(DataContractError, match="is not registered"):
+        ingestion_api.inspect_dataset(Settings(data_dir=tmp_path / "data"), "missing")
+
+
+def test_inspect_dataset_propagates_missing_file_and_bad_parquet(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    register_dataset(settings, record)
+    with pytest.raises(FileNotFoundError):
+        ingestion_api.inspect_dataset(settings, record.metadata.dataset_id)
+
+    destination = settings.data_dir / record.storage_path
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(b"not a parquet file")
+    with pytest.raises(ArrowInvalid):
+        ingestion_api.inspect_dataset(settings, record.metadata.dataset_id)
+
+
+def test_inspect_dataset_propagates_malformed_registry(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    settings.data_dir.mkdir(parents=True)
+    registry_path = settings.data_dir / "registry.json"
+    registry_path.write_bytes(b"{malformed")
+    with pytest.raises(RegistryFormatError):
+        ingestion_api.inspect_dataset(settings, "dataset-001")
+    assert registry_path.read_bytes() == b"{malformed"
+
+
+def test_inspect_dataset_rejects_symlink_outside_data_root(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    outside_dir = tmp_path / "outside"
+    data_dir.mkdir()
+    outside_dir.mkdir()
+    outside_file = outside_dir / "orders.parquet"
+    outside_file.write_bytes(b"unchanged")
+    _create_symlink_or_skip(data_dir / "linked", outside_dir)
+    settings = Settings(data_dir=data_dir)
+    record = _record(storage_path="linked/orders.parquet")
+    registry_payload = {
+        "schema_version": 1,
+        "datasets": [{
+            "metadata": {
+                "dataset_id": record.metadata.dataset_id,
+                "name": record.metadata.name,
+                "industry": record.metadata.industry,
+                "created_at": record.metadata.created_at.isoformat(),
+            },
+            "storage_path": str(record.storage_path),
+        }],
+    }
+    (data_dir / "registry.json").write_text(json.dumps(registry_payload), encoding="utf-8")
+
+    with pytest.raises(DataContractError, match="outside the configured data root"):
+        ingestion_api.inspect_dataset(settings, record.metadata.dataset_id)
+    assert outside_file.read_bytes() == b"unchanged"

@@ -10,8 +10,10 @@ metadata-only updates with immutable dataset identity and storage paths.
 MM-028 has a user-authorized re-baselined scope for a Parquet dataset file
 writer; it is not claimed as a recovered original backlog requirement. It is
 complete, committed, and CI-verified. MM-029 is complete, committed, pushed,
-and CI-verified. MM-030 adds registered Parquet dataset loading and is
-implemented pending user review; MM-031 and later work remain pending.
+and CI-verified. MM-030 registered Parquet dataset loading is complete,
+committed as `b584a12`, pushed, and CI-verified; the project owner confirmed
+the GitHub Actions Tests workflow is green. MM-031 metadata inspection is
+implemented and awaiting user review.
 
 ### Completed
 
@@ -239,25 +241,41 @@ implemented pending user review; MM-031 and later work remain pending.
   reported 18 passed and 1 skipped. The full suite reported 173 passed, 8
   skipped, 0 failed, and 0 errors. All eight skips were symlink tests blocked
   by Windows `WinError 1314`; pytest also reported a cache permission warning.
-- MM-030 implementation is complete and awaiting user review. MM-031 and later
-  issues remain pending. No commit or push was performed for MM-030.
+- MM-030 is complete, committed as `b584a12`, and pushed. The project owner
+  confirmed the GitHub Actions Tests workflow is green. This corrects the
+  earlier pending-review and no-commit statements.
+
+- **MM-031 — Parquet Dataset Metadata Inspection:** added
+  `marketmind.ingestion.inspect_dataset(settings, dataset_id)`, returning a
+  frozen `DatasetInspection` with dataset ID, row and column counts, immutable
+  `DatasetColumnInfo` entries containing names and readable Arrow types, and
+  filesystem file size. It looks up records with `load_registry()`, resolves
+  paths with `resolve_storage_path()`, and reads schema and row count from
+  PyArrow Parquet metadata without loading a pandas DataFrame. Existing
+  validation, registry, path, missing-file, and Parquet errors propagate.
+- Added tests for successful and zero-row inspections, all invalid ID shapes,
+  unknown IDs, missing and invalid Parquet files, malformed registries,
+  outside-root symlinks, no DataFrame loading, byte preservation, and no
+  unexpected filesystem changes.
+- MM-031 is implemented and awaiting user review. It has not been committed,
+  pushed, or CI-verified.
 
 ### Verification
 
-- `python -m compileall -q src app tests`: passed (exit code 0).
-- `python -m ruff check .`: passed (exit code 0).
-- `python -m pytest -v`, with PowerShell `TEMP` and `TMP` pointed to a temporary
-  directory under the writable workspace: 173 passed, 8 skipped, 0 failed, and
-  0 errors (exit code 0). All eight symlink tests skipped because Windows
-  returned `WinError 1314` (symlink privilege unavailable). Pytest emitted a
-  cache warning because `.pytest_cache` is not writable here.
-- `git diff --check`: passed.
-- Verification used Python 3.13.7. Python 3.12 is not installed in this
-  environment and was not runtime-tested.
+- MM-031 verification on Python 3.13.7: `python -m compileall -q src app
+  tests`, `python -m ruff check .`, and `git diff --check` passed. The focused
+  selection `python -m pytest -v tests/test_ingestion.py -k inspect_dataset`
+  reported 10 passed, 1 skipped, 0 failed, and 0 errors (11 selected; 19
+  deselected). `python -m pytest -v tests/test_ingestion.py` reported 28
+  passed and 2 skipped. The full `python -m pytest -v` suite reported 183
+  passed, 9 skipped, 0 failed, and 0 errors. All nine skips were symlink tests
+  blocked by Windows `WinError 1314` (symlink privilege unavailable). Pytest
+  emitted one cache warning because `.pytest_cache` is not writable here.
+- Python 3.12 is not installed in this environment and was not runtime-tested.
 - No dependencies were added for MM-021, MM-022, or MM-023.
 - The presentation-layer Streamlit startup and HTTP health checks were verified
   previously; they were not rerun for MM-023.
 
 ### Remaining work
 
-- MM-031 and later registry/ingestion work remains pending.
+- MM-031 is awaiting user review; later registry/ingestion work remains pending.

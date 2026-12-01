@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
@@ -15,6 +17,25 @@ from marketmind.registry import (
     resolve_storage_path,
     write_dataset_parquet,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class DatasetColumnInfo:
+    """Name and readable Arrow type for one Parquet column."""
+
+    name: str
+    data_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class DatasetInspection:
+    """Immutable metadata read from a registered Parquet dataset."""
+
+    dataset_id: str
+    row_count: int
+    column_count: int
+    columns: tuple[DatasetColumnInfo, ...]
+    file_size_bytes: int
 
 
 def ingest_dataset(
@@ -71,3 +92,34 @@ def load_dataset(settings: Settings, dataset_id: str) -> pd.DataFrame:
 
     dataset_path = resolve_storage_path(settings, record)
     return pd.read_parquet(dataset_path, engine="pyarrow")
+
+
+def inspect_dataset(settings: Settings, dataset_id: str) -> DatasetInspection:
+    """Inspect registered Parquet metadata without loading dataset rows."""
+    if not isinstance(dataset_id, str) or not dataset_id.strip():
+        raise DataContractError("dataset_id must be a non-empty string")
+
+    record = next(
+        (
+            registered_record
+            for registered_record in load_registry(settings)
+            if registered_record.metadata.dataset_id == dataset_id
+        ),
+        None,
+    )
+    if record is None:
+        raise DataContractError(f"dataset_id {dataset_id!r} is not registered")
+
+    dataset_path = resolve_storage_path(settings, record)
+    parquet_file = pq.ParquetFile(dataset_path)
+    columns = tuple(
+        DatasetColumnInfo(name=field.name, data_type=str(field.type))
+        for field in parquet_file.schema_arrow
+    )
+    return DatasetInspection(
+        dataset_id=dataset_id,
+        row_count=parquet_file.metadata.num_rows,
+        column_count=len(columns),
+        columns=columns,
+        file_size_bytes=dataset_path.stat().st_size,
+    )
