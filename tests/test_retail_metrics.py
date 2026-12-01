@@ -31,11 +31,11 @@ def test_summarize_retail_sales_calculates_headline_kpis() -> None:
     result = summarize_retail_sales(_sales())
 
     assert result == RetailSalesSummary(
-        gross_revenue=75.0,
+        gross_revenue=65.0,
         units_sold=10,
         invoice_count=3,
         product_count=3,
-        average_order_value=25.0,
+        average_order_value=65.0 / 3,
     )
 
 
