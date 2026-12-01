@@ -74,11 +74,16 @@ def test_ingest_dataset_writes_parquet_and_registers_without_losing_records(
 
     returned = ingestion_api.ingest_dataset(settings, record, dataframe)
 
-    assert returned == record
+    assert returned.metadata.dataset_id == record.metadata.dataset_id
+    assert dict(returned.metadata.schema or {}) == {
+        "order_id": "int64",
+        "amount": "float64",
+    }
     destination = settings.data_dir / "industry" / "retail" / "orders.parquet"
     pd.testing.assert_frame_equal(pd.read_parquet(destination), dataframe)
     records = load_registry(settings)
-    assert records == (unrelated, record)
+    assert records[0] == unrelated
+    assert records[1] == returned
     assert records[1].metadata.dataset_id == "dataset-001"
     assert records[1].storage_path == PurePosixPath("industry/retail/orders.parquet")
 
