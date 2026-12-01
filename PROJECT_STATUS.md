@@ -410,3 +410,22 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Quality rules are optional. When omitted, the report still profiles the dataset and returns an empty, passing quality-rule result.
 - Added focused tests for combined diagnostics, passing and failing reports, schema drift, omitted rules, invalid inputs, unknown datasets, immutability, and persisted data preservation.
 - Scope was re-baselined because original MM-040 requirements were not present in the repository or GitHub issues. Verification pending GitHub Actions.
+
+
+### MM-041 — Retail Transaction Data Preparation (re-baselined scope)
+
+- Added marketmind.retail.prepare_retail_transactions(dataframe) for UCI
+  Online Retail-style transaction tables. It normalizes source headers, checks
+  required fields, parses transaction dates and numeric values, and returns a
+  stable eight-column output without mutating the input.
+- Missing descriptions and customer IDs are retained; malformed/non-integral
+  customer IDs become missing. Rows with missing transaction/stock identifiers,
+  invalid dates or numeric values, non-positive quantities/prices, and
+  cancellation invoice numbers (prefix C) are excluded. Optional source
+  fields absent from input are represented as missing; extra fields are ignored.
+- Added focused tests for header normalization, schema errors, cancellation and
+  invalid-row filtering, nullable customer IDs, deterministic output, row
+  ordering, and input immutability.
+- Scope was re-baselined because an original MM-041 requirement was not present
+  in the repository or accessible issue backlog. No dataset files or
+  dependencies are added. Verification pending GitHub Actions.
