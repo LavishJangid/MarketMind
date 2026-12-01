@@ -78,7 +78,7 @@ def test_detect_schema_drift_reports_type_mismatch(tmp_path: Path) -> None:
     record, _ = _ingest(settings)
     path = settings.data_dir / record.storage_path
     pq.write_table(
-        pa.table({"order_id": pa.array([1, 2], type=pa.string()), "label": ["a", "b"]}),
+        pa.table({"order_id": pa.array(["1", "2"], type=pa.string()), "label": ["a", "b"]}),
         path,
     )
 
