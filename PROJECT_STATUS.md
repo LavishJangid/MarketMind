@@ -290,5 +290,9 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Added `tests/test_schema_validation.py` for valid schemas, missing columns,
   dtype mismatches, duplicate labels, nullability, unexpected-column
   diagnostics, malformed inputs, immutable results, and input preservation.
-- MM-033 is implemented on `feat/mm-033-schema-validation`. Automated CI
-  verification is pending; no merge to `main` has been made.
+- Verification on GitHub Actions Python 3.12: compileall, Ruff, and the full
+  pytest suite passed. The full suite reported 224 passed, 0 skipped, 0 failed,
+  and 0 errors. This was run on the final implementation/test commit; local
+  execution was not available through the GitHub connector.
+- MM-033 is implemented on `feat/mm-033-schema-validation`; GitHub Actions
+  run #25 passed. Pull Request #2 is open and has not yet been merged.
