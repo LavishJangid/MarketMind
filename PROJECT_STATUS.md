@@ -446,3 +446,23 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-042 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
 - Verification pending GitHub Actions.
+
+
+### MM-043 — Retail Product Performance Analytics (re-baselined scope)
+
+- Added marketmind.retail_products.aggregate_product_performance to report
+  units sold, gross revenue, distinct invoices, and weighted average selling
+  price by stock code.
+- Product rows sort by revenue descending, units descending, and stock code
+  ascending. The representative description is the most frequent non-empty
+  value, with alphabetical tie-breaking; missing descriptions remain missing.
+- Extracted shared prepared-sales validation into
+  marketmind.retail_validation.validate_retail_sales and reused it in the
+  MM-042 metrics module. Validation checks identifiers, timestamps, positive
+  finite values, integral quantities, and input immutability.
+- Added tests for aggregation, ranking tie-breaks, description selection,
+  missing/absent descriptions, empty data, invalid input, determinism, and
+  immutability.
+- Scope re-baselined because the original MM-043 backlog description was not
+  present in the repository or accessible GitHub issues. No new dependency.
+- Verification pending GitHub Actions.
