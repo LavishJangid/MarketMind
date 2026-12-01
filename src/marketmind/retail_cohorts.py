@@ -101,10 +101,8 @@ def calculate_customer_cohort_retention(
     for cohort_month, cohort_size_value in cohort_sizes.items():
         cohort_period = cohort_month.to_period("M")
         cohort_size = int(cohort_size_value)
-        active_for_cohort = active.loc[cohort_month] if cohort_month in active.index.get_level_values(0) else None
-        active_by_month = (
-            active_for_cohort.to_dict() if active_for_cohort is not None else {}
-        )
+        active_for_cohort = active.xs(cohort_month, level="cohort_month")
+        active_by_month = active_for_cohort.to_dict()
 
         for activity_period in pd.period_range(cohort_period, end_month, freq="M"):
             activity_month = activity_period.to_timestamp()
@@ -133,9 +131,10 @@ def calculate_customer_cohort_retention(
     result["active_customers"] = result["active_customers"].astype("int64")
     result["retention_rate"] = result["retention_rate"].astype("float64")
     result["is_partial_month"] = result["is_partial_month"].astype("bool")
-    return result.sort_values(
+    result = result.sort_values(
         ["cohort_month", "cohort_index"], kind="mergesort"
-    ).reset_index(drop=True)
+    )
+    return result.reset_index(drop=True)
 
 
 def build_cohort_retention_matrix(
