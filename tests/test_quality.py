@@ -17,7 +17,7 @@ def test_profile_dataframe_reports_dataset_and_column_quality() -> None:
     dataframe = pd.DataFrame(
         {
             "order_id": pd.Series([1, 2, 2, 4], dtype="int64"),
-            "amount": pd.Series([10.0, None, 10.0, 30.0], dtype="float64"),
+            "amount": pd.Series([10.0, None, None, 30.0], dtype="float64"),
             "category": pd.Series(["a", "b", "b", None], dtype="object"),
         }
     )
@@ -47,9 +47,9 @@ def test_profile_dataframe_reports_dataset_and_column_quality() -> None:
             unique_count=2,
             minimum=10.0,
             maximum=30.0,
-            mean=16.666666666666668,
-            median=10.0,
-            standard_deviation=11.547005383792516,
+            mean=20.0,
+            median=20.0,
+            standard_deviation=14.142135623730951,
         ),
         ColumnQualityProfile(
             name="category",
