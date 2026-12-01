@@ -89,7 +89,9 @@ def validate_dataframe_quality(
     if not isinstance(dataframe, pd.DataFrame):
         raise DataContractError("dataframe must be a pandas DataFrame")
     if not isinstance(rules, Mapping):
-        raise DataContractError("rules must be a mapping of column names to ColumnQualityRule values")
+        raise DataContractError(
+            "rules must map column names to ColumnQualityRule values"
+        )
 
     schema = infer_dataframe_schema(dataframe)
     normalized_rules: dict[str, ColumnQualityRule] = {}
