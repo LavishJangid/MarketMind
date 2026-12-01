@@ -87,7 +87,7 @@ def test_prepare_retail_transactions_rejects_invalid_schema(
 def test_prepare_retail_transactions_drops_invalid_and_cancelled_rows() -> None:
     dataframe = pd.DataFrame(
         {
-            "InvoiceNo": ["1", "C2", "3", "4", "5", "6", "7", None],
+            "InvoiceNo": ["C1", "C2", "3", "4", "5", "6", "7", None],
             "StockCode": ["A"] * 8,
             "Quantity": [1, -1, 0, 1, 1, "bad", 1, 1],
             "InvoiceDate": [
@@ -121,6 +121,7 @@ def test_prepare_retail_transactions_drops_invalid_and_cancelled_rows() -> None:
 
 def test_prepare_retail_transactions_keeps_valid_rows_and_missing_customer_ids() -> None:
     dataframe = _source()
+    dataframe["CustomerID"] = dataframe["CustomerID"].astype("object")
     dataframe.loc[1, "CustomerID"] = "not-an-id"
 
     result = prepare_retail_transactions(dataframe)
