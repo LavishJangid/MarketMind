@@ -297,4 +297,16 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   and backward compatibility. GitHub Actions on Python 3.12 passed: compileall,
   Ruff, and the full pytest suite (230 passed, 0 skipped, 0 failures, 0 errors).
   Local execution was not available through the GitHub connector.
-- MM-034 implementation and tests are complete on PR #3; awaiting merge to main.
+- MM-034 was merged to main via PR #3 as
+  9969685410a486c709e003d4ce469a52f86920f3 on 2026-12-01; its main-branch
+  GitHub Actions workflow passed.
+- MM-035 — DataFrame Schema Inference (re-baselined scope): adds
+  infer_dataframe_schema(dataframe), returning an immutable mapping of
+  DataFrame column names to exact pandas dtype strings. The result is directly
+  compatible with expected_schema in the existing validator and ingestion
+  API. Non-DataFrame inputs, non-string/blank labels, and duplicate labels are
+  rejected with DataContractError. Nullability is deliberately not inferred;
+  callers declare nullable columns explicitly. Empty-column DataFrames return
+  an empty immutable mapping. Focused tests cover dtype fidelity, direct reuse,
+  immutability, invalid labels, empty frames, and input preservation. CI
+  verification is pending.
