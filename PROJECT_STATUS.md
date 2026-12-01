@@ -339,3 +339,23 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   in the repository or GitHub issues. No registry version bump or automatic
   legacy migration was introduced.
 - Verification: GitHub Actions on Python 3.12 passed compileall, Ruff, and the full pytest suite (253 passed, 0 skipped, 0 failures, 0 errors). Run: https://github.com/LavishJangid/MarketMind/actions/runs/46702540180.
+
+
+### MM-037 — Dataset Quality Profiling (re-baselined scope)
+
+- Added `marketmind.quality.profile_dataframe(dataframe)`, returning immutable
+  dataset and per-column quality summaries: row/column counts, duplicate-row
+  count, null counts and fractions, non-null unique counts, and numeric minimum,
+  maximum, mean, median, and sample standard deviation.
+- Numeric statistics ignore nulls; unavailable values are represented as
+  `None`. Null fractions are zero for empty DataFrames. Boolean columns receive
+  cardinality/null diagnostics but no numeric descriptive statistics.
+- Invalid DataFrame inputs and duplicate, blank, or non-string column labels
+  are rejected through the existing `DataContractError` contract. Profiling is
+  read-only and adds no dependencies or registry changes.
+- Added focused tests in `tests/test_quality.py` for numeric and categorical
+  profiles, null handling, duplicates, empty/all-null data, invalid inputs,
+  immutability, and input preservation.
+- Scope was re-baselined because original MM-037 requirements were not present
+  in the repository or GitHub issues.
+- Verification pending GitHub Actions.
