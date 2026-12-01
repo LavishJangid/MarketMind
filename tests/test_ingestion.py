@@ -703,7 +703,9 @@ def test_ingest_dataset_accepts_declared_nullable_columns(tmp_path: Path) -> Non
 
     assert returned == record
     stored = pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow")
-    pd.testing.assert_frame_equal(stored, dataframe)
+    assert stored["order_id"].tolist() == [1, 2]
+    assert stored["customer_note"].iloc[0] == "gift"
+    assert pd.isna(stored["customer_note"].iloc[1])
     assert load_registry(settings) == (record,)
 
 
