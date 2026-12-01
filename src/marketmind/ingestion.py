@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 from marketmind.config import Settings
@@ -123,3 +124,50 @@ def inspect_dataset(settings: Settings, dataset_id: str) -> DatasetInspection:
         columns=columns,
         file_size_bytes=dataset_path.stat().st_size,
     )
+
+
+def preview_dataset(
+    settings: Settings,
+    dataset_id: str,
+    *,
+    limit: int = 100,
+) -> pd.DataFrame:
+    """Return at most the first requested rows from a registered Parquet dataset.
+
+    Previewing uses bounded PyArrow record batches rather than loading the full
+    dataset through pandas. The operation is read-only.
+    """
+    if not isinstance(dataset_id, str) or not dataset_id.strip():
+        raise DataContractError("dataset_id must be a non-empty string")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+        raise DataContractError("limit must be an integer between 1 and 1000")
+
+    record = next(
+        (
+            registered_record
+            for registered_record in load_registry(settings)
+            if registered_record.metadata.dataset_id == dataset_id
+        ),
+        None,
+    )
+    if record is None:
+        raise DataContractError(f"dataset_id {dataset_id!r} is not registered")
+
+    dataset_path = resolve_storage_path(settings, record)
+    parquet_file = pq.ParquetFile(dataset_path)
+    schema = parquet_file.schema_arrow
+
+    batches = []
+    rows_collected = 0
+    for batch in parquet_file.iter_batches(batch_size=limit):
+        remaining = limit - rows_collected
+        if remaining <= 0:
+            break
+        selected_batch = batch.slice(0, remaining)
+        batches.append(selected_batch)
+        rows_collected += selected_batch.num_rows
+        if rows_collected >= limit:
+            break
+
+    table = pa.Table.from_batches(batches, schema=schema)
+    return table.to_pandas()
