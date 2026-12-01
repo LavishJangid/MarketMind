@@ -466,3 +466,23 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-043 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
 - Verification pending GitHub Actions.
+
+
+### MM-044 — Retail Customer RFM Segmentation (re-baselined scope)
+
+- Added marketmind.retail_customers.calculate_customer_rfm for identified
+  customers. It reports first/last purchase timestamps, recency in whole days,
+  frequency as distinct invoice count, and monetary value as summed gross
+  transaction revenue.
+- Missing or invalid customer IDs are excluded, not fabricated. An explicit
+  analysis date is supported and cannot precede the latest transaction; when
+  omitted, the maximum transaction date is used for deterministic recency.
+- Quantile scores are deliberately omitted because small samples and tied
+  values can produce unstable or misleading segments; raw RFM metrics are
+  exposed for downstream, sample-aware segmentation.
+- Added tests for known RFM values, default/explicit dates, missing IDs,
+  invalid dates, required customer identifiers, empty data, determinism, and
+  input immutability.
+- Scope re-baselined because the original MM-044 backlog description was not
+  present in the repository or accessible GitHub issues. No new dependency.
+- Verification pending GitHub Actions.
