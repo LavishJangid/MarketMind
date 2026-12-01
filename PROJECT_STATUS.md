@@ -429,3 +429,20 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope was re-baselined because an original MM-041 requirement was not present
   in the repository or accessible issue backlog. No dataset files or
   dependencies are added. GitHub Actions run #46707870564 passed on Python 3.12: compileall, Ruff, and the full pytest suite (310 passed, 0 skipped, 0 failures, 0 errors). PR #11 was merged to main as 2cdd6af0ca43d1b7e970860f1df344c54c1a2295 on 2026-12-01.
+
+
+### MM-042 — Retail Sales KPIs and Revenue Trends (re-baselined scope)
+
+- Added `marketmind.retail_metrics` with immutable headline sales KPIs and
+  daily/monthly aggregations. Gross revenue is quantity multiplied by unit
+  price; order counts use distinct invoice numbers; average order value is
+  revenue divided by distinct invoices.
+- Validates prepared transaction columns and rejects missing identifiers,
+  invalid timestamps, non-finite/non-positive numeric values, and fractional
+  quantities. Empty datasets return zero headline KPIs and stable empty
+  aggregation schemas.
+- Added tests for headline metrics, multi-line invoices, daily/monthly periods,
+  empty input, invalid contracts, deterministic results, and input immutability.
+- Scope re-baselined because the original MM-042 backlog description was not
+  present in the repository or accessible GitHub issues. No new dependency.
+- Verification pending GitHub Actions.
