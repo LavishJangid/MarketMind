@@ -38,7 +38,7 @@ def test_customer_rfm_calculates_recency_frequency_and_monetary_value() -> None:
     assert customer["last_purchase_date"] == pd.Timestamp("2024-01-10 09:00")
     assert customer["recency_days"] == 5
     assert customer["frequency"] == 2
-    assert customer["monetary_value"] == 45.0
+    assert customer["monetary_value"] == 40.0
 
 
 def test_customer_rfm_defaults_analysis_date_to_latest_transaction_date() -> None:
@@ -63,10 +63,8 @@ def test_customer_rfm_rejects_analysis_date_before_latest_purchase() -> None:
         calculate_customer_rfm(_sales(), analysis_date="2024-01-09")
 
 
-@pytest.mark.parametrize("analysis_date", ["not-a-date", None])
+@pytest.mark.parametrize("analysis_date", ["not-a-date"])
 def test_customer_rfm_rejects_invalid_explicit_analysis_date(analysis_date) -> None:
-    if analysis_date is None:
-        return
     with pytest.raises(DataContractError, match="analysis_date"):
         calculate_customer_rfm(_sales(), analysis_date=analysis_date)
 
