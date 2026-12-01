@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -106,7 +106,7 @@ def _parse_metadata(payload: Any, *, strict: bool) -> DatasetMetadata:
         raise RegistryFormatError("Registry record metadata must be a JSON object")
 
     required_fields = {"dataset_id", "name", "industry", "created_at"}
-    allowed_fields = required_fields | {"source"}
+    allowed_fields = required_fields | {"source", "schema"}
     if strict and not required_fields.issubset(payload):
         raise RegistryFormatError("Versioned registry metadata is missing required fields")
     if strict and not set(payload).issubset(allowed_fields):
@@ -125,6 +125,7 @@ def _parse_metadata(payload: Any, *, strict: bool) -> DatasetMetadata:
         industry=payload.get("industry"),
         created_at=created_at,
         source=payload.get("source"),
+        schema=payload.get("schema"),
     )
 
 
@@ -255,6 +256,8 @@ def _metadata_payload(metadata: DatasetMetadata) -> dict[str, Any]:
     }
     if metadata.source is not None:
         payload["source"] = metadata.source
+    if metadata.schema is not None:
+        payload["schema"] = dict(metadata.schema)
     return payload
 
 
@@ -369,7 +372,12 @@ def update_dataset_metadata(
         raise DataContractError(f"dataset_id {dataset_id!r} is not registered")
 
     updated = tuple(
-        DatasetRecord(metadata, record.storage_path)
+        DatasetRecord(
+            replace(metadata, schema=record.metadata.schema)
+            if metadata.schema is None and record.metadata.schema is not None
+            else metadata,
+            record.storage_path,
+        )
         if record.metadata.dataset_id == dataset_id
         else record
         for record in records

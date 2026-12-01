@@ -1,7 +1,9 @@
 """Shared, dependency-free data contracts."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from types import MappingProxyType
 
 from marketmind.errors import DataContractError
 
@@ -15,6 +17,7 @@ class DatasetMetadata:
     industry: str
     created_at: datetime
     source: str | None = None
+    schema: Mapping[str, str] | None = None
 
     def __post_init__(self) -> None:
         for field_name in ("dataset_id", "name", "industry"):
@@ -32,3 +35,18 @@ class DatasetMetadata:
                 raise DataContractError("source must be a string or None")
             if not self.source.strip():
                 raise DataContractError("source must be omitted or contain a non-empty value")
+        if self.schema is not None:
+            if not isinstance(self.schema, Mapping):
+                raise DataContractError(
+                    "schema must be a mapping of column names to dtypes or None"
+                )
+            normalized_schema: dict[str, str] = {}
+            for column, dtype in self.schema.items():
+                if not isinstance(column, str) or not column.strip():
+                    raise DataContractError("schema column names must be non-empty strings")
+                if not isinstance(dtype, str) or not dtype.strip():
+                    raise DataContractError(
+                        f"schema dtype for column {column!r} must be a non-empty string"
+                    )
+                normalized_schema[column] = dtype
+            object.__setattr__(self, "schema", MappingProxyType(normalized_schema))

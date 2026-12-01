@@ -74,11 +74,16 @@ def test_ingest_dataset_writes_parquet_and_registers_without_losing_records(
 
     returned = ingestion_api.ingest_dataset(settings, record, dataframe)
 
-    assert returned == record
+    assert returned.metadata.dataset_id == record.metadata.dataset_id
+    assert dict(returned.metadata.schema or {}) == {
+        "order_id": "int64",
+        "amount": "float64",
+    }
     destination = settings.data_dir / "industry" / "retail" / "orders.parquet"
     pd.testing.assert_frame_equal(pd.read_parquet(destination), dataframe)
     records = load_registry(settings)
-    assert records == (unrelated, record)
+    assert records[0] == unrelated
+    assert records[1] == returned
     assert records[1].metadata.dataset_id == "dataset-001"
     assert records[1].storage_path == PurePosixPath("industry/retail/orders.parquet")
 
@@ -272,7 +277,12 @@ def test_load_dataset_reads_selected_record_without_modifying_files(
     loaded = ingestion_api.load_dataset(settings, "dataset-selected")
 
     pd.testing.assert_frame_equal(loaded, selected_dataframe)
-    assert resolved_records == [selected_record]
+    assert len(resolved_records) == 1
+    assert resolved_records[0].metadata.dataset_id == selected_record.metadata.dataset_id
+    assert dict(resolved_records[0].metadata.schema or {}) == {
+        "order_id": "int64",
+        "amount": "float64",
+    }
     assert registry_path.read_bytes() == registry_bytes
     assert destination.read_bytes() == dataset_bytes
 
@@ -701,15 +711,18 @@ def test_ingest_dataset_accepts_declared_nullable_columns(tmp_path: Path) -> Non
         nullable_columns=("customer_note",),
     )
 
-    assert returned == record
+    assert dict(returned.metadata.schema or {}) == {
+        "order_id": "int64",
+        "customer_note": "object",
+    }
     stored = pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow")
     assert stored["order_id"].tolist() == [1, 2]
     assert stored["customer_note"].iloc[0] == "gift"
     assert pd.isna(stored["customer_note"].iloc[1])
-    assert load_registry(settings) == (record,)
+    assert load_registry(settings) == (returned,)
 
 
-def test_ingest_dataset_without_schema_remains_backward_compatible(
+def test_ingest_dataset_infers_schema_when_expected_schema_is_omitted(
     tmp_path: Path,
 ) -> None:
     settings = Settings(data_dir=tmp_path / "data")
@@ -718,7 +731,10 @@ def test_ingest_dataset_without_schema_remains_backward_compatible(
 
     returned = ingestion_api.ingest_dataset(settings, record, dataframe)
 
-    assert returned == record
+    assert dict(returned.metadata.schema or {}) == {
+        "order_id": "int64",
+        "amount": "float64",
+    }
     pd.testing.assert_frame_equal(
         pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow"),
         dataframe,
