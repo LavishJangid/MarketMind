@@ -338,4 +338,4 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope was re-baselined because no original MM-036 requirements were present
   in the repository or GitHub issues. No registry version bump or automatic
   legacy migration was introduced.
-- Verification: pending GitHub Actions.
+- Verification: GitHub Actions on Python 3.12 passed compileall, Ruff, and the full pytest suite (253 passed, 0 skipped, 0 failures, 0 errors). Run: https://github.com/LavishJangid/MarketMind/actions/runs/46702540180.
