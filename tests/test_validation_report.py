@@ -74,7 +74,8 @@ def test_report_combines_schema_profile_and_quality_rule_results(
     assert report.quality_validation.violations[0].rule == "max_null_fraction"
     assert report.quality_validation.violations[1].rule == "maximum"
     assert report.is_valid is False
-    pd.testing.assert_frame_equal(pd.read_parquet(settings.data_dir / record.storage_path), dataframe)
+    stored = pd.read_parquet(settings.data_dir / record.storage_path)
+    pd.testing.assert_frame_equal(stored, dataframe)
 
 
 def test_report_is_valid_when_schema_and_configured_rules_pass(tmp_path: Path) -> None:
