@@ -313,3 +313,26 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   (240 passed, 0 skipped, 0 failures, 0 errors). The verified test run was
   triggered from the implementation/test commits; the final follow-up commit
   only consolidates imports and formatting.
+
+
+### MM-036 — Persist Dataset Schema in Registry (re-baselined scope)
+
+- Added optional immutable `DatasetMetadata.schema` metadata containing exact
+  pandas dtype strings by column. Invalid schema mappings, blank/non-string
+  column names, and blank/non-string dtype values are rejected.
+- Registry JSON now serializes and parses schema metadata when present. Existing
+  versioned records and legacy records without schema remain readable; absent
+  schemas remain absent rather than being fabricated.
+- Dataset ingestion validates an explicitly supplied `expected_schema`, or
+  falls back to schema already attached to the record metadata. After
+  validation, it infers the observed DataFrame schema using
+  `infer_dataframe_schema()` and persists that immutable mapping with the
+  registered record. Nullability remains an explicit validation input and is
+  not inferred.
+- Added focused tests for schema contract validation/immutability, registry
+  round-tripping and backward compatibility, automatic inference/persistence,
+  validation-before-write, and malformed persisted schemas.
+- Scope was re-baselined because no original MM-036 requirements were present
+  in the repository or GitHub issues. No registry version bump or automatic
+  legacy migration was introduced.
+- Verification: pending GitHub Actions.
