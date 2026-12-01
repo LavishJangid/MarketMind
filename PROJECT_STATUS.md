@@ -506,4 +506,4 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   determinism, and input immutability.
 - Scope re-baselined because the original MM-045 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46709911955 passed on Python 3.12: compileall, Ruff, and the full pytest suite (354 passed, 0 skipped, 0 failures, 0 errors). PR #19 was merged to main as ee7bdf4ad7386c3a851d15dfb2a3c4c550c9df44 on 2026-12-01.
