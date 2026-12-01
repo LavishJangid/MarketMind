@@ -9,6 +9,7 @@ from marketmind.errors import DataContractError
 from marketmind.schema import (
     ColumnTypeMismatch,
     SchemaValidationResult,
+    infer_dataframe_schema,
     validate_dataframe_schema,
 )
 
@@ -164,9 +165,8 @@ def test_validation_does_not_modify_dataframe() -> None:
 
     pd.testing.assert_frame_equal(dataframe, original)
 
-def test_infer_dataframe_schema_returns_exact_pandas_dtype_mapping() -> None:
-    from marketmind.schema import infer_dataframe_schema
 
+def test_infer_dataframe_schema_returns_exact_pandas_dtype_mapping() -> None:
     dataframe = pd.DataFrame(
         {
             "order_id": pd.Series([1, 2], dtype="int64"),
@@ -188,8 +188,6 @@ def test_infer_dataframe_schema_returns_exact_pandas_dtype_mapping() -> None:
 
 
 def test_inferred_schema_can_be_passed_directly_to_schema_validator() -> None:
-    from marketmind.schema import infer_dataframe_schema
-
     dataframe = pd.DataFrame(
         {
             "order_id": pd.Series([1, 2], dtype="int64"),
@@ -208,8 +206,6 @@ def test_inferred_schema_can_be_passed_directly_to_schema_validator() -> None:
 
 
 def test_inferred_schema_is_immutable() -> None:
-    from marketmind.schema import infer_dataframe_schema
-
     inferred = infer_dataframe_schema(pd.DataFrame({"order_id": [1]}))
 
     with pytest.raises(TypeError):
@@ -217,8 +213,6 @@ def test_inferred_schema_is_immutable() -> None:
 
 
 def test_infer_dataframe_schema_rejects_non_dataframe_input() -> None:
-    from marketmind.schema import infer_dataframe_schema
-
     with pytest.raises(DataContractError, match="pandas DataFrame"):
         infer_dataframe_schema({"order_id": [1]})  # type: ignore[arg-type]
 
@@ -236,8 +230,6 @@ def test_infer_dataframe_schema_rejects_non_dataframe_input() -> None:
 def test_infer_dataframe_schema_rejects_invalid_column_labels(
     columns: list[object],
 ) -> None:
-    from marketmind.schema import infer_dataframe_schema
-
     dataframe = pd.DataFrame([[1, 2]], columns=columns)
 
     with pytest.raises(DataContractError):
@@ -245,8 +237,6 @@ def test_infer_dataframe_schema_rejects_invalid_column_labels(
 
 
 def test_infer_dataframe_schema_supports_zero_column_dataframe() -> None:
-    from marketmind.schema import infer_dataframe_schema
-
     inferred = infer_dataframe_schema(pd.DataFrame(index=[0, 1]))
 
     assert dict(inferred) == {}
@@ -255,8 +245,6 @@ def test_infer_dataframe_schema_supports_zero_column_dataframe() -> None:
 
 
 def test_infer_dataframe_schema_does_not_modify_input() -> None:
-    from marketmind.schema import infer_dataframe_schema
-
     dataframe = pd.DataFrame(
         {
             "order_id": pd.Series([1, None], dtype="Int64"),
