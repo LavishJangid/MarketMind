@@ -37,7 +37,9 @@ class DatasetMetadata:
                 raise DataContractError("source must be omitted or contain a non-empty value")
         if self.schema is not None:
             if not isinstance(self.schema, Mapping):
-                raise DataContractError("schema must be a mapping of column names to dtypes or None")
+                raise DataContractError(
+                    "schema must be a mapping of column names to dtypes or None"
+                )
             normalized_schema: dict[str, str] = {}
             for column, dtype in self.schema.items():
                 if not isinstance(column, str) or not column.strip():
