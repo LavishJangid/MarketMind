@@ -717,7 +717,7 @@ def test_ingest_dataset_accepts_declared_nullable_columns(tmp_path: Path) -> Non
     assert load_registry(settings) == (returned,)
 
 
-def test_ingest_dataset_without_schema_remains_backward_compatible(
+def test_ingest_dataset_infers_schema_when_expected_schema_is_omitted(
     tmp_path: Path,
 ) -> None:
     settings = Settings(data_dir=tmp_path / "data")
