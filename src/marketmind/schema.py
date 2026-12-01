@@ -140,6 +140,7 @@ def validate_dataframe_schema(
         observed_columns=observed_columns,
     )
 
+
 def infer_dataframe_schema(dataframe: pd.DataFrame) -> Mapping[str, str]:
     """Infer an immutable column-to-pandas-dtype mapping from a DataFrame.
 
