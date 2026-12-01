@@ -106,7 +106,7 @@ def _parse_metadata(payload: Any, *, strict: bool) -> DatasetMetadata:
         raise RegistryFormatError("Registry record metadata must be a JSON object")
 
     required_fields = {"dataset_id", "name", "industry", "created_at"}
-    allowed_fields = required_fields | {"source"}
+    allowed_fields = required_fields | {"source", "schema"}
     if strict and not required_fields.issubset(payload):
         raise RegistryFormatError("Versioned registry metadata is missing required fields")
     if strict and not set(payload).issubset(allowed_fields):
@@ -125,6 +125,7 @@ def _parse_metadata(payload: Any, *, strict: bool) -> DatasetMetadata:
         industry=payload.get("industry"),
         created_at=created_at,
         source=payload.get("source"),
+        schema=payload.get("schema"),
     )
 
 
@@ -255,6 +256,8 @@ def _metadata_payload(metadata: DatasetMetadata) -> dict[str, Any]:
     }
     if metadata.source is not None:
         payload["source"] = metadata.source
+    if metadata.schema is not None:
+        payload["schema"] = dict(metadata.schema)
     return payload
 
 
