@@ -3,14 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite
 
 import pandas as pd
-from pandas.api.types import is_bool_dtype
 
-from marketmind.errors import DataContractError
-
-_REQUIRED_COLUMNS = ("invoice_no", "stock_code", "quantity", "invoice_date", "unit_price")
+from marketmind.retail_validation import validate_retail_sales
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,50 +20,6 @@ class RetailSalesSummary:
     average_order_value: float
 
 
-def _validated_sales(dataframe: pd.DataFrame) -> pd.DataFrame:
-    """Return a validated copy of prepared retail transactions."""
-    if not isinstance(dataframe, pd.DataFrame):
-        raise DataContractError("dataframe must be a pandas DataFrame")
-    if not dataframe.columns.is_unique:
-        raise DataContractError("Retail transaction columns must be unique")
-    if any(not isinstance(column, str) or not column.strip() for column in dataframe.columns):
-        raise DataContractError("Retail transaction column names must be non-empty strings")
-
-    missing = [column for column in _REQUIRED_COLUMNS if column not in dataframe.columns]
-    if missing:
-        raise DataContractError("Retail transactions are missing columns: " + ", ".join(missing))
-
-    result = dataframe.loc[:, list(_REQUIRED_COLUMNS)].copy()
-    for column in ("invoice_no", "stock_code"):
-        result[column] = result[column].astype("string").str.strip()
-        if result[column].isna().any() or result[column].eq("").any():
-            raise DataContractError(f"{column} must contain non-empty values")
-
-    if result["invoice_date"].isna().any():
-        raise DataContractError("invoice_date must not contain missing values")
-    dates = pd.to_datetime(result["invoice_date"], errors="coerce")
-    if dates.isna().any():
-        raise DataContractError("invoice_date must contain valid timestamps")
-    result["invoice_date"] = dates
-
-    for column in ("quantity", "unit_price"):
-        if is_bool_dtype(result[column].dtype):
-            raise DataContractError(f"{column} must contain numeric values, not booleans")
-        values = pd.to_numeric(result[column], errors="coerce")
-        if values.isna().any() or not values.map(isfinite).all():
-            raise DataContractError(f"{column} must contain finite numeric values")
-        if (values <= 0).any():
-            raise DataContractError(f"{column} must contain positive values")
-        if column == "quantity" and (values % 1 != 0).any():
-            raise DataContractError("quantity must contain whole numbers")
-        result[column] = values
-
-    result["revenue"] = result["quantity"] * result["unit_price"]
-    if not result["revenue"].map(isfinite).all():
-        raise DataContractError("line revenue must be finite")
-    return result
-
-
 def summarize_retail_sales(dataframe: pd.DataFrame) -> RetailSalesSummary:
     """Calculate revenue, units, distinct invoices/products, and average order value.
 
@@ -75,7 +27,7 @@ def summarize_retail_sales(dataframe: pd.DataFrame) -> RetailSalesSummary:
     transaction line. Average order value divides gross revenue by the number
     of distinct invoices. Empty input returns zero for every metric.
     """
-    sales = _validated_sales(dataframe)
+    sales = validate_retail_sales(dataframe)
     revenue = float(sales["revenue"].sum())
     invoice_count = int(sales["invoice_no"].nunique())
     return RetailSalesSummary(
@@ -88,7 +40,7 @@ def summarize_retail_sales(dataframe: pd.DataFrame) -> RetailSalesSummary:
 
 
 def _aggregate_sales_by_period(dataframe: pd.DataFrame, period: str) -> pd.DataFrame:
-    sales = _validated_sales(dataframe)
+    sales = validate_retail_sales(dataframe)
     if period == "day":
         sales["period"] = sales["invoice_date"].dt.normalize()
         period_name = "date"
@@ -96,16 +48,15 @@ def _aggregate_sales_by_period(dataframe: pd.DataFrame, period: str) -> pd.DataF
         sales["period"] = sales["invoice_date"].dt.to_period("M").dt.to_timestamp()
         period_name = "month"
 
+    columns = [
+        period_name,
+        "gross_revenue",
+        "units_sold",
+        "invoice_count",
+        "average_order_value",
+    ]
     if sales.empty:
-        return pd.DataFrame(
-            columns=[
-                period_name,
-                "gross_revenue",
-                "units_sold",
-                "invoice_count",
-                "average_order_value",
-            ]
-        ).astype(
+        return pd.DataFrame(columns=columns).astype(
             {
                 period_name: "datetime64[ns]",
                 "gross_revenue": "float64",
