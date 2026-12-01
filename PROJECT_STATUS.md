@@ -276,22 +276,19 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 
 ### Remaining work
 
-- MM-032 registered dataset preview is complete, merged to `main` via PR #1, and CI-verified successfully.
-
-
-- **MM-032 — Registered Dataset Preview API:** added
-  `marketmind.ingestion.preview_dataset(settings, dataset_id, *, limit=100)`
-  to return a bounded preview of a registered Parquet dataset. It validates
-  non-empty dataset IDs and integer limits from 1 through 1,000 (explicitly
-  rejecting booleans), locates the record through `load_registry()`, and
-  resolves its path through `resolve_storage_path()`. It reads PyArrow record
-  batches and returns at most the requested rows as a pandas DataFrame without
-  calling `pandas.read_parquet()`. Empty datasets preserve their Arrow schema.
-  Registry, path, missing-file, and Parquet errors propagate; no dataset or
-  registry mutation is performed.
-- Added tests for bounded preview results, avoiding full pandas reads, empty
-  dataset schema preservation, invalid IDs and limits, unknown IDs, missing
-  files, invalid Parquet files, and byte preservation.
-- MM-032 is implemented on `feat/mm-032-dataset-preview`; local test execution
-  is not available through the GitHub connector. GitHub Actions verification
-  is pending and no merge to `main` has been made.
+- **MM-033 — Dataset Schema Validation:** implemented a standalone validation
+  API in `marketmind.schema.validate_dataframe_schema(dataframe,
+  expected_schema, *, nullable_columns=())`. The expected schema maps required
+  column names to exact pandas dtype strings. The immutable
+  `SchemaValidationResult` reports missing columns, dtype mismatches,
+  duplicate column names, per-column null counts, and null violations.
+- Null counts are reported for every observed column. Nulls invalidate only
+  required columns not explicitly declared nullable. Unexpected columns are
+  retained in diagnostics but are not rejected by this scope. Malformed
+  DataFrames/schema arguments raise the existing `DataContractError`.
+  Validation is read-only and adds no dependencies.
+- Added `tests/test_schema_validation.py` for valid schemas, missing columns,
+  dtype mismatches, duplicate labels, nullability, unexpected-column
+  diagnostics, malformed inputs, immutable results, and input preservation.
+- MM-033 is implemented on `feat/mm-033-schema-validation`. Automated CI
+  verification is pending; no merge to `main` has been made.
