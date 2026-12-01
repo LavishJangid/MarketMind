@@ -12,8 +12,7 @@ writer; it is not claimed as a recovered original backlog requirement. It is
 complete, committed, and CI-verified. MM-029 is complete, committed, pushed,
 and CI-verified. MM-030 registered Parquet dataset loading is complete,
 committed as `b584a12`, pushed, and CI-verified; the project owner confirmed
-the GitHub Actions Tests workflow is green. MM-031 metadata inspection is
-implemented and awaiting user review.
+the GitHub Actions Tests workflow is green. MM-031 metadata inspection is complete, committed as `e1e64ec`, pushed, and CI-verified as confirmed by the project owner. MM-032 registered dataset preview is complete, merged, and CI-verified.
 
 ### Completed
 
@@ -257,8 +256,7 @@ implemented and awaiting user review.
   unknown IDs, missing and invalid Parquet files, malformed registries,
   outside-root symlinks, no DataFrame loading, byte preservation, and no
   unexpected filesystem changes.
-- MM-031 is implemented and awaiting user review. It has not been committed,
-  pushed, or CI-verified.
+- MM-031 is complete, committed as `e1e64ec`, pushed to `main`, and CI-verified; the project owner confirmed the GitHub Actions Tests workflow is green.
 
 ### Verification
 
@@ -278,7 +276,7 @@ implemented and awaiting user review.
 
 ### Remaining work
 
-- MM-032 registered dataset preview is implemented on `feat/mm-032-dataset-preview`; branch verification and CI are pending.
+- MM-032 registered dataset preview is complete, merged to `main` via PR #1, and CI-verified successfully.
 
 
 - **MM-032 — Registered Dataset Preview API:** added
