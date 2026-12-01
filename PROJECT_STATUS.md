@@ -380,3 +380,23 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope was re-baselined because original MM-038 requirements were not present
   in the repository or GitHub issues. No new dependencies were added.
 - Verification pending GitHub Actions.
+
+
+- **MM-037 — Dataset Quality Profiling (Re-baselined Scope):** added immutable
+  DataFrame quality profiles covering dimensions, duplicate rows, per-column
+  null counts/fractions, non-null unique counts, and numeric summary statistics.
+  PR #6 is merged as `b07ec5c18b8ee947489d8d858974d79c8c52c9b3`; GitHub Actions
+  run #46703615608 passed compileall, Ruff, and the full pytest suite.
+- **MM-038 — Dataset Quality Rules (Re-baselined Scope):** added configurable
+  null-fraction, uniqueness, and numeric range rules with immutable validation
+  diagnostics. PR #7 is merged as `bbb0380c971f3b587ecbf4480858d5226b43ae88`;
+  GitHub Actions run #46704072794 passed compileall, Ruff, and the full pytest
+  suite.
+- **MM-039 — Schema Drift Detection (Re-baselined Scope):** implementation
+  compares registry-stored pandas dtype metadata with the actual registered
+  Parquet footer schema, reporting missing, unexpected, and type-changed
+  columns. It inspects Parquet metadata without loading dataset rows and does
+  not modify registry or dataset files. Focused tests cover unchanged schemas,
+  missing/unexpected columns, type changes, pandas string dtype compatibility,
+  absent baselines, invalid/unknown IDs, immutability, and read-only behavior.
+  Verification pending GitHub Actions.
