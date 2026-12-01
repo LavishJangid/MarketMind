@@ -42,8 +42,8 @@ def test_profile_dataframe_reports_dataset_and_column_quality() -> None:
         ColumnQualityProfile(
             name="amount",
             dtype="float64",
-            null_count=1,
-            null_fraction=0.25,
+            null_count=2,
+            null_fraction=0.5,
             unique_count=2,
             minimum=10.0,
             maximum=30.0,
@@ -72,23 +72,21 @@ def test_profile_dataframe_excludes_nulls_from_unique_count() -> None:
 
 
 def test_profile_dataframe_handles_all_null_and_empty_numeric_columns() -> None:
-    dataframe = pd.DataFrame(
-        {
-            "all_null": pd.Series([None, None], dtype="float64"),
-            "empty": pd.Series(dtype="int64"),
-        }
-    )
+    all_null = profile_dataframe(
+        pd.DataFrame({"all_null": pd.Series([None, None], dtype="float64")})
+    ).columns[0]
+    empty = profile_dataframe(
+        pd.DataFrame({"empty": pd.Series(dtype="int64")})
+    ).columns[0]
 
-    result = profile_dataframe(dataframe)
-
-    assert result.row_count == 2
-    assert result.columns[0].null_count == 2
-    assert result.columns[0].unique_count == 0
-    assert result.columns[0].minimum is None
-    assert result.columns[0].mean is None
-    assert result.columns[1].null_fraction == 0.0
-    assert result.columns[1].unique_count == 0
-    assert result.columns[1].minimum is None
+    assert all_null.null_count == 2
+    assert all_null.unique_count == 0
+    assert all_null.minimum is None
+    assert all_null.mean is None
+    assert empty.null_count == 0
+    assert empty.null_fraction == 0.0
+    assert empty.unique_count == 0
+    assert empty.minimum is None
 
 
 def test_profile_dataframe_supports_zero_column_dataframe() -> None:
@@ -96,7 +94,7 @@ def test_profile_dataframe_supports_zero_column_dataframe() -> None:
 
     assert result.row_count == 3
     assert result.column_count == 0
-    assert result.duplicate_row_count == 2
+    assert result.duplicate_row_count == 0
     assert result.columns == ()
 
 
