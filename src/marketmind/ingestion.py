@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from marketmind.registry import (
     resolve_storage_path,
     write_dataset_parquet,
 )
+from marketmind.schema import validate_dataframe_schema
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,8 +45,16 @@ def ingest_dataset(
     settings: Settings,
     record: DatasetRecord,
     dataframe: pd.DataFrame,
+    *,
+    expected_schema: Mapping[str, str] | None = None,
+    nullable_columns: Iterable[str] = (),
 ) -> DatasetRecord:
-    """Write a DataFrame as Parquet, register its record, and return that record.
+    """Validate, write a DataFrame as Parquet, and register its record.
+
+    When expected_schema is supplied, the DataFrame is checked before any
+    filesystem write. Columns listed in nullable_columns may contain nulls;
+    all other required schema columns must be non-null. Omitting expected_schema
+    preserves the original ingestion behavior.
 
     If registration fails after the Parquet file was created, this operation
     attempts to remove that newly written file and re-raises the registration
@@ -54,6 +64,48 @@ def ingest_dataset(
         raise DataContractError("record must be a DatasetRecord instance")
     if not isinstance(dataframe, pd.DataFrame):
         raise DataContractError("dataframe must be a pandas DataFrame")
+
+    if expected_schema is None:
+        try:
+            nullable_items = tuple(nullable_columns)
+        except TypeError:
+            raise DataContractError(
+                "nullable_columns must be an iterable of column names"
+            ) from None
+        if nullable_items:
+            raise DataContractError(
+                "nullable_columns cannot be supplied without expected_schema"
+            )
+    else:
+        validation = validate_dataframe_schema(
+            dataframe,
+            expected_schema,
+            nullable_columns=nullable_columns,
+        )
+        if not validation.is_valid:
+            issues: list[str] = []
+            if validation.missing_columns:
+                issues.append("missing columns: " + ", ".join(validation.missing_columns))
+            if validation.type_mismatches:
+                issues.append(
+                    "dtype mismatches: "
+                    + ", ".join(
+                        f"{item.column} expected {item.expected_dtype}, "
+                        f"got {item.actual_dtype}"
+                        for item in validation.type_mismatches
+                    )
+                )
+            if validation.duplicate_columns:
+                issues.append(
+                    "duplicate columns: " + ", ".join(validation.duplicate_columns)
+                )
+            if validation.null_violations:
+                issues.append(
+                    "null violations: " + ", ".join(validation.null_violations)
+                )
+            raise DataContractError(
+                "DataFrame does not satisfy expected schema (" + "; ".join(issues) + ")"
+            )
 
     dataset_path: Path = write_dataset_parquet(
         settings,
