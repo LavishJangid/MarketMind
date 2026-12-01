@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pandas as pd
@@ -19,7 +19,7 @@ from marketmind.registry import (
     resolve_storage_path,
     write_dataset_parquet,
 )
-from marketmind.schema import validate_dataframe_schema
+from marketmind.schema import infer_dataframe_schema, validate_dataframe_schema
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,10 +51,11 @@ def ingest_dataset(
 ) -> DatasetRecord:
     """Validate, write a DataFrame as Parquet, and register its record.
 
-    When expected_schema is supplied, the DataFrame is checked before any
-    filesystem write. Columns listed in nullable_columns may contain nulls;
-    all other required schema columns must be non-null. Omitting expected_schema
-    preserves the original ingestion behavior.
+    When expected_schema is supplied, it is checked before any filesystem write.
+    If omitted, an optional schema already attached to the record metadata is
+    used for validation. Columns listed in nullable_columns may contain nulls;
+    all other required schema columns must be non-null. The exact observed
+    pandas dtypes are inferred and persisted in the registered metadata.
 
     If registration fails after the Parquet file was created, this operation
     attempts to remove that newly written file and re-raises the registration
@@ -65,7 +66,10 @@ def ingest_dataset(
     if not isinstance(dataframe, pd.DataFrame):
         raise DataContractError("dataframe must be a pandas DataFrame")
 
-    if expected_schema is None:
+    schema_to_validate = (
+        expected_schema if expected_schema is not None else record.metadata.schema
+    )
+    if schema_to_validate is None:
         try:
             nullable_items = tuple(nullable_columns)
         except TypeError:
@@ -79,7 +83,7 @@ def ingest_dataset(
     else:
         validation = validate_dataframe_schema(
             dataframe,
-            expected_schema,
+            schema_to_validate,
             nullable_columns=nullable_columns,
         )
         if not validation.is_valid:
@@ -107,14 +111,19 @@ def ingest_dataset(
                 "DataFrame does not satisfy expected schema (" + "; ".join(issues) + ")"
             )
 
+    inferred_schema = infer_dataframe_schema(dataframe)
+    record_with_schema = DatasetRecord(
+        replace(record.metadata, schema=inferred_schema),
+        record.storage_path,
+    )
     dataset_path: Path = write_dataset_parquet(
         settings,
-        record,
+        record_with_schema,
         dataframe,
         overwrite=False,
     )
     try:
-        return register_dataset(settings, record)
+        return register_dataset(settings, record_with_schema)
     except Exception as registration_error:
         try:
             dataset_path.unlink()
