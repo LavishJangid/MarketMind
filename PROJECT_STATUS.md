@@ -358,4 +358,25 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   immutability, and input preservation.
 - Scope was re-baselined because original MM-037 requirements were not present
   in the repository or GitHub issues.
+- Verification: GitHub Actions on Python 3.12 passed compileall, Ruff, and the full pytest suite. Run: https://github.com/LavishJangid/MarketMind/actions/runs/46703615608. MM-037 was merged to main via PR #6 as `b07ec5c18b8ee947489d8d858974d79c8c52c9b3` on 2026-12-01.
+
+
+### MM-038 — Configurable Dataset Quality Rules (re-baselined scope)
+
+- Added `marketmind.quality_rules.ColumnQualityRule` and
+  `validate_dataframe_quality(dataframe, rules)` for per-column maximum null
+  fraction, non-null uniqueness, and inclusive numeric minimum/maximum rules.
+- The immutable validation result reports each failed rule with its column,
+  observed value/count, and expected threshold. Missing configured columns are
+  reported as violations; nulls are evaluated separately and excluded from
+  uniqueness and range checks.
+- Rule configuration validates finite thresholds, null-fraction bounds,
+  boolean uniqueness flags, and ordered finite numeric range bounds. Range
+  constraints reject non-numeric and boolean columns. Invalid DataFrames,
+  column labels, and rule mappings use the existing `DataContractError`.
+- Added focused tests for passing and failing rules, inclusive range bounds,
+  null handling, repeated values, missing columns, empty frames, invalid
+  configuration/inputs, immutability, and input preservation.
+- Scope was re-baselined because original MM-038 requirements were not present
+  in the repository or GitHub issues. No new dependencies were added.
 - Verification pending GitHub Actions.
