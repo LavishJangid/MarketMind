@@ -706,12 +706,15 @@ def test_ingest_dataset_accepts_declared_nullable_columns(tmp_path: Path) -> Non
         nullable_columns=("customer_note",),
     )
 
-    assert returned == record
+    assert dict(returned.metadata.schema or {}) == {
+        "order_id": "int64",
+        "customer_note": "object",
+    }
     stored = pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow")
     assert stored["order_id"].tolist() == [1, 2]
     assert stored["customer_note"].iloc[0] == "gift"
     assert pd.isna(stored["customer_note"].iloc[1])
-    assert load_registry(settings) == (record,)
+    assert load_registry(settings) == (returned,)
 
 
 def test_ingest_dataset_without_schema_remains_backward_compatible(
@@ -723,7 +726,10 @@ def test_ingest_dataset_without_schema_remains_backward_compatible(
 
     returned = ingestion_api.ingest_dataset(settings, record, dataframe)
 
-    assert returned == record
+    assert dict(returned.metadata.schema or {}) == {
+        "order_id": "int64",
+        "amount": "float64",
+    }
     pd.testing.assert_frame_equal(
         pd.read_parquet(settings.data_dir / record.storage_path, engine="pyarrow"),
         dataframe,
