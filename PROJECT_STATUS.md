@@ -329,9 +329,12 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   `infer_dataframe_schema()` and persists that immutable mapping with the
   registered record. Nullability remains an explicit validation input and is
   not inferred.
+- Metadata-only registry updates preserve an existing schema when callers
+  update the other metadata fields without supplying a replacement schema.
 - Added focused tests for schema contract validation/immutability, registry
   round-tripping and backward compatibility, automatic inference/persistence,
-  validation-before-write, and malformed persisted schemas.
+  validation-before-write, schema preservation during metadata-only updates,
+  and malformed persisted schemas.
 - Scope was re-baselined because no original MM-036 requirements were present
   in the repository or GitHub issues. No registry version bump or automatic
   legacy migration was introduced.
