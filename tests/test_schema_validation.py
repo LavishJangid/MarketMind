@@ -86,7 +86,7 @@ def test_reports_null_counts_and_rejects_nulls_in_non_nullable_columns() -> None
 
 
 def test_nullable_required_column_may_contain_nulls() -> None:
-    dataframe = pd.DataFrame({"comment": ["ok", None]})
+    dataframe = pd.DataFrame({"comment": pd.Series(["ok", None], dtype="object")})
 
     result = validate_dataframe_schema(
         dataframe, {"comment": "object"}, nullable_columns=("comment",)
