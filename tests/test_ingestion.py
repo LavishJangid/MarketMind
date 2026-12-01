@@ -508,3 +508,102 @@ def test_inspect_dataset_rejects_symlink_outside_data_root(tmp_path: Path) -> No
     with pytest.raises(DataContractError, match="outside the configured data root"):
         ingestion_api.inspect_dataset(settings, record.metadata.dataset_id)
     assert outside_file.read_bytes() == b"unchanged"
+
+
+
+def test_preview_dataset_returns_only_requested_rows_without_pandas_full_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    dataframe = pd.DataFrame({"order_id": range(25), "amount": [float(x) for x in range(25)]})
+    destination = settings.data_dir / record.storage_path
+    destination.parent.mkdir(parents=True)
+    dataframe.to_parquet(destination, engine="pyarrow")
+    register_dataset(settings, record)
+    registry_path = settings.data_dir / "registry.json"
+    registry_bytes = registry_path.read_bytes()
+    dataset_bytes = destination.read_bytes()
+
+    def fail_read_parquet(*args: object, **kwargs: object) -> pd.DataFrame:
+        raise AssertionError("preview_dataset must use bounded PyArrow batches")
+
+    monkeypatch.setattr(pd, "read_parquet", fail_read_parquet)
+    preview = ingestion_api.preview_dataset(settings, record.metadata.dataset_id, limit=7)
+
+    pd.testing.assert_frame_equal(preview, dataframe.head(7))
+    assert registry_path.read_bytes() == registry_bytes
+    assert destination.read_bytes() == dataset_bytes
+
+
+def test_preview_dataset_preserves_schema_for_empty_parquet(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    empty = pd.DataFrame(
+        {"order_id": pd.Series(dtype="int64"), "amount": pd.Series(dtype="float64")}
+    )
+    ingestion_api.ingest_dataset(settings, record, empty)
+
+    preview = ingestion_api.preview_dataset(settings, record.metadata.dataset_id)
+
+    pd.testing.assert_frame_equal(preview, empty)
+
+
+@pytest.mark.parametrize("limit", [None, True, False, 0, -1, 1001, 1.5, "10"])
+def test_preview_dataset_rejects_invalid_limits_without_mutation(
+    tmp_path: Path, limit: object
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+
+    with pytest.raises(DataContractError, match="limit must be an integer between 1 and 1000"):
+        ingestion_api.preview_dataset(settings, "dataset-001", limit=limit)  # type: ignore[arg-type]
+
+    assert not settings.data_dir.exists()
+
+
+@pytest.mark.parametrize("dataset_id", [None, "", "   ", 42])
+def test_preview_dataset_rejects_invalid_dataset_ids(
+    tmp_path: Path, dataset_id: object
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+
+    with pytest.raises(DataContractError, match="dataset_id must be a non-empty string"):
+        ingestion_api.preview_dataset(settings, dataset_id)  # type: ignore[arg-type]
+
+    assert not settings.data_dir.exists()
+
+
+def test_preview_dataset_rejects_unknown_id_and_propagates_missing_file(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    register_dataset(settings, record)
+
+    with pytest.raises(DataContractError, match="not registered"):
+        ingestion_api.preview_dataset(settings, "unknown")
+
+    with pytest.raises(FileNotFoundError):
+        ingestion_api.preview_dataset(settings, record.metadata.dataset_id)
+
+
+def test_preview_dataset_propagates_invalid_parquet_without_mutation(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path / "data")
+    record = _record()
+    register_dataset(settings, record)
+    destination = settings.data_dir / record.storage_path
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(b"not parquet")
+    original = destination.read_bytes()
+    registry_path = settings.data_dir / "registry.json"
+    registry_bytes = registry_path.read_bytes()
+
+    with pytest.raises(ArrowInvalid):
+        ingestion_api.preview_dataset(settings, record.metadata.dataset_id)
+
+    assert destination.read_bytes() == original
+    assert registry_path.read_bytes() == registry_bytes
