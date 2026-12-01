@@ -399,4 +399,14 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   not modify registry or dataset files. Focused tests cover unchanged schemas,
   missing/unexpected columns, type changes, pandas string dtype compatibility,
   absent baselines, invalid/unknown IDs, immutability, and read-only behavior.
-  Verification pending GitHub Actions.
+  GitHub Actions run #46704886884 passed compileall, Ruff, and the full pytest suite; run #46704901271 also passed. PR #8 was merged to main as `7ffaa7943e89bfcec6a4ba4ba9132823762e3ff8` on 2026-12-01.
+
+
+### MM-040 — Dataset Validation Report (Re-baselined Scope)
+
+- Added `marketmind.validation_report.build_dataset_validation_report(settings, dataset_id, rules=None)` and the immutable `DatasetValidationReport` result.
+- The report combines the registered Parquet schema-drift result, a dataset-wide quality profile, and configured quality-rule diagnostics. Its `is_valid` property is true only when the stored schema has no drift and every configured quality rule passes.
+- Schema comparison reads the Parquet footer; row loading is performed for the profiling and quality-rule checks that require actual values. The report builder is read-only and does not modify registry or dataset files.
+- Quality rules are optional. When omitted, the report still profiles the dataset and returns an empty, passing quality-rule result.
+- Added focused tests for combined diagnostics, passing and failing reports, schema drift, omitted rules, invalid inputs, unknown datasets, immutability, and persisted data preservation.
+- Scope was re-baselined because original MM-040 requirements were not present in the repository or GitHub issues. Verification pending GitHub Actions.
