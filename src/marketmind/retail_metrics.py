@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 
 import pandas as pd
 from pandas.api.types import is_bool_dtype
@@ -53,7 +54,7 @@ def _validated_sales(dataframe: pd.DataFrame) -> pd.DataFrame:
         if is_bool_dtype(result[column].dtype):
             raise DataContractError(f"{column} must contain numeric values, not booleans")
         values = pd.to_numeric(result[column], errors="coerce")
-        if values.isna().any() or not values.map(lambda value: pd.notna(value) and abs(value) != float("inf")).all():
+        if values.isna().any() or not values.map(isfinite).all():
             raise DataContractError(f"{column} must contain finite numeric values")
         if (values <= 0).any():
             raise DataContractError(f"{column} must contain positive values")
@@ -62,7 +63,7 @@ def _validated_sales(dataframe: pd.DataFrame) -> pd.DataFrame:
         result[column] = values
 
     result["revenue"] = result["quantity"] * result["unit_price"]
-    if not result["revenue"].map(lambda value: pd.notna(value) and abs(value) != float("inf")).all():
+    if not result["revenue"].map(isfinite).all():
         raise DataContractError("line revenue must be finite")
     return result
 
@@ -97,7 +98,13 @@ def _aggregate_sales_by_period(dataframe: pd.DataFrame, period: str) -> pd.DataF
 
     if sales.empty:
         return pd.DataFrame(
-            columns=[period_name, "gross_revenue", "units_sold", "invoice_count", "average_order_value"]
+            columns=[
+                period_name,
+                "gross_revenue",
+                "units_sold",
+                "invoice_count",
+                "average_order_value",
+            ]
         ).astype(
             {
                 period_name: "datetime64[ns]",
