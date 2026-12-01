@@ -294,4 +294,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   preserves the existing call behavior. Validation failures raise
   `DataContractError` and leave the dataset directory, Parquet files, and
   registry untouched. Focused tests cover validation failures, nullability,
-  and backward compatibility. Implementation and CI verification are pending.
+  and backward compatibility. GitHub Actions on Python 3.12 passed: compileall,
+  Ruff, and the full pytest suite (230 passed, 0 skipped, 0 failures, 0 errors).
+  Local execution was not available through the GitHub connector.
+- MM-034 implementation and tests are complete on PR #3; awaiting merge to main.
