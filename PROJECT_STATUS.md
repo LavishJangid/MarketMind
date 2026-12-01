@@ -278,4 +278,22 @@ implemented and awaiting user review.
 
 ### Remaining work
 
-- MM-031 is awaiting user review; later registry/ingestion work remains pending.
+- MM-032 registered dataset preview is implemented on `feat/mm-032-dataset-preview`; branch verification and CI are pending.
+
+
+- **MM-032 — Registered Dataset Preview API:** added
+  `marketmind.ingestion.preview_dataset(settings, dataset_id, *, limit=100)`
+  to return a bounded preview of a registered Parquet dataset. It validates
+  non-empty dataset IDs and integer limits from 1 through 1,000 (explicitly
+  rejecting booleans), locates the record through `load_registry()`, and
+  resolves its path through `resolve_storage_path()`. It reads PyArrow record
+  batches and returns at most the requested rows as a pandas DataFrame without
+  calling `pandas.read_parquet()`. Empty datasets preserve their Arrow schema.
+  Registry, path, missing-file, and Parquet errors propagate; no dataset or
+  registry mutation is performed.
+- Added tests for bounded preview results, avoiding full pandas reads, empty
+  dataset schema preservation, invalid IDs and limits, unknown IDs, missing
+  files, invalid Parquet files, and byte preservation.
+- MM-032 is implemented on `feat/mm-032-dataset-preview`; local test execution
+  is not available through the GitHub connector. GitHub Actions verification
+  is pending and no merge to `main` has been made.
