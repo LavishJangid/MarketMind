@@ -98,20 +98,21 @@ def test_range_rules_reject_non_numeric_and_boolean_columns() -> None:
 
 
 @pytest.mark.parametrize(
-    "rule",
+    "configuration",
     [
-        ColumnQualityRule(max_null_fraction=-0.1),
-        ColumnQualityRule(max_null_fraction=1.1),
-        ColumnQualityRule(max_null_fraction=float("nan")),
-        ColumnQualityRule(max_null_fraction=True),
-        ColumnQualityRule(unique=1),  # type: ignore[arg-type]
-        ColumnQualityRule(minimum=5, maximum=1),
-        ColumnQualityRule(minimum=float("inf")),
-        ColumnQualityRule(maximum=True),
+        {"max_null_fraction": -0.1},
+        {"max_null_fraction": 1.1},
+        {"max_null_fraction": float("nan")},
+        {"max_null_fraction": True},
+        {"unique": 1},
+        {"minimum": 5, "maximum": 1},
+        {"minimum": float("inf")},
+        {"maximum": True},
     ],
 )
-def test_invalid_rule_configuration_is_rejected(rule: ColumnQualityRule) -> None:
+def test_invalid_rule_configuration_is_rejected(configuration: dict[str, object]) -> None:
     with pytest.raises(DataContractError):
+        rule = ColumnQualityRule(**configuration)  # type: ignore[arg-type]
         validate_dataframe_quality(pd.DataFrame({"value": [1]}), {"value": rule})
 
 
