@@ -409,7 +409,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Schema comparison reads the Parquet footer; row loading is performed for the profiling and quality-rule checks that require actual values. The report builder is read-only and does not modify registry or dataset files.
 - Quality rules are optional. When omitted, the report still profiles the dataset and returns an empty, passing quality-rule result.
 - Added focused tests for combined diagnostics, passing and failing reports, schema drift, omitted rules, invalid inputs, unknown datasets, immutability, and persisted data preservation.
-- Scope was re-baselined because original MM-040 requirements were not present in the repository or GitHub issues. Verification pending GitHub Actions.
+- Scope was re-baselined because original MM-040 requirements were not present in the repository or GitHub issues. GitHub Actions run #46709105489 passed on Python 3.12: compileall, Ruff, and the full pytest suite (334 passed, 0 skipped, 0 failures, 0 errors). PR #17 was merged to main as 8864d7d4907d59768f4f7589c3ac5b50968bcd82 on 2026-12-01.
 
 
 ### MM-041 — Retail Transaction Data Preparation (re-baselined scope)
