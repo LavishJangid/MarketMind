@@ -379,7 +379,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   configuration/inputs, immutability, and input preservation.
 - Scope was re-baselined because original MM-038 requirements were not present
   in the repository or GitHub issues. No new dependencies were added.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46708700582 passed on Python 3.12: compileall, Ruff, and the full pytest suite (324 passed, 0 skipped, 0 failures, 0 errors). PR #16 was merged to main as b7a600e52a61150022c8c9e0fd28527abddfa625 on 2026-12-01.
 
 
 - **MM-037 — Dataset Quality Profiling (Re-baselined Scope):** added immutable
