@@ -6,7 +6,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from math import isfinite
 from numbers import Real
-from types import MappingProxyType
 from typing import Any
 
 import pandas as pd
