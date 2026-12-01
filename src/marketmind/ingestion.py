@@ -12,7 +12,6 @@ import pyarrow.parquet as pq
 
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
-from marketmind.schema import validate_dataframe_schema
 from marketmind.registry import (
     DatasetRecord,
     load_registry,
@@ -20,6 +19,7 @@ from marketmind.registry import (
     resolve_storage_path,
     write_dataset_parquet,
 )
+from marketmind.schema import validate_dataframe_schema
 
 
 @dataclass(frozen=True, slots=True)
