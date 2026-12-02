@@ -733,3 +733,18 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (437 passed, 0 failures).
   PR #41 was merged to main as 543f053947040330ef3900c428729000886f38ea on
   2026-12-02; issue #40 is closed.
+
+### MM-057 — Banking Campaign Performance Analytics Dashboard (re-baselined scope)
+
+- Added immutable `BankCampaignSummary`, `summarize_bank_campaign`, and
+  `aggregate_campaign_by_segment` for prepared Bank Marketing data.
+- Reports contacts, subscriptions, conversion rate, average/median call
+  duration, average campaign contacts, and segment-level conversion metrics.
+- Added the registered-data Banking & Marketing Streamlit page with dataset
+  selection, KPI cards, an allowlisted segment selector, detail table, and
+  Plotly conversion-rate chart. Navigation now routes to this dashboard.
+- Added AppTest coverage for real registered data, segment selection, empty
+  registry/dataset states, and invalid prepared data.
+- Scope re-baselined because the original MM-057 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
