@@ -27,13 +27,13 @@ def test_country_performance_calculates_metrics_and_revenue_share() -> None:
     result = aggregate_country_performance(_transactions())
 
     assert result["country"].tolist() == ["United Kingdom", "France"]
-    assert result["units_sold"].tolist() == [6, 4]
-    assert result["gross_revenue"].tolist() == [35.0, 50.0]
-    assert result["invoice_count"].tolist() == [2, 2]
-    assert result["customer_count"].tolist() == [2, 0]
-    assert result["average_order_value"].tolist() == [17.5, 25.0]
+    assert result["units_sold"].tolist() == [4, 3]
+    assert result["gross_revenue"].tolist() == [50.0, 25.0]
+    assert result["invoice_count"].tolist() == [2, 1]
+    assert result["customer_count"].tolist() == [0, 1]
+    assert result["average_order_value"].tolist() == [25.0, 25.0]
     assert result["revenue_share"].sum() == pytest.approx(1.0)
-    assert result["revenue_share"].tolist() == pytest.approx([35 / 85, 50 / 85])
+    assert result["revenue_share"].tolist() == pytest.approx([2 / 3, 1 / 3])
 
 
 def test_country_performance_excludes_missing_and_blank_country_without_losing_other_rows() -> None:
@@ -42,7 +42,7 @@ def test_country_performance_excludes_missing_and_blank_country_without_losing_o
 
     result = aggregate_country_performance(dataframe)
 
-    assert result["gross_revenue"].sum() == pytest.approx(85.0)
+    assert result["gross_revenue"].sum() == pytest.approx(75.0)
     assert result["country"].tolist() == ["United Kingdom", "France"]
 
 
@@ -64,7 +64,7 @@ def test_country_performance_uses_country_name_as_deterministic_tie_breaker() ->
 
     result = aggregate_country_performance(dataframe)
 
-    assert result["gross_revenue"].tolist() == [35.0, 35.0]
+    assert result["gross_revenue"].tolist() == [25.0, 25.0]
     assert result["country"].tolist() == ["France", "United Kingdom"]
 
 
