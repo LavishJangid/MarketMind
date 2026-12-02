@@ -36,7 +36,10 @@ def render_banking_dashboard(settings: Settings) -> None:
     """Render registered Bank Marketing campaign analytics."""
     render_page_header(
         title="Banking & Marketing",
-        subtitle="Campaign response and conversion performance from registered bank marketing data.",
+        subtitle=(
+            "Campaign response and conversion performance from registered "
+            "bank marketing data."
+        ),
         badge="Banking Analytics",
     )
 
@@ -166,7 +169,10 @@ def render_banking_dashboard(settings: Settings) -> None:
         segment_performance,
         x="segment",
         y="conversion_rate",
-        labels={"segment": dimension.replace("_", " ").title(), "conversion_rate": "Conversion Rate"},
+        labels={
+            "segment": dimension.replace("_", " ").title(),
+            "conversion_rate": "Conversion Rate",
+        },
         hover_data=["contact_count", "subscriptions", "average_call_duration"],
     )
     figure.update_layout(**plotly_layout_defaults("Campaign Conversion Rate by Segment"))
