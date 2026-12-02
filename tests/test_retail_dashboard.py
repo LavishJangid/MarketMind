@@ -75,7 +75,7 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
     assert metrics["Average Order Value"] == "27.50"
-    assert len(app.get("plotly_chart")) == 5
+    assert len(app.get("plotly_chart")) == 6
     assert {metric.label: metric.value for metric in app.metric}["Identified Customers"] == "2"
 
     product_table = app.dataframe[0].value
@@ -104,6 +104,17 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     metrics = {metric.label: metric.value for metric in app.metric}
     assert metrics["Products to 80% Revenue"] == "1"
     assert metrics["Catalog Share for 80% Revenue"] == "50.0%"
+
+    order_table = app.dataframe[4].value
+    assert order_table["invoice_no"].tolist() == ["10001", "10002"]
+    assert order_table["gross_revenue"].tolist() == [25.0, 30.0]
+    assert order_table["units_sold"].tolist() == [3, 3]
+    assert order_table["product_count"].tolist() == [2, 1]
+    order_metrics = {metric.label: metric.value for metric in app.metric}
+    assert order_metrics["Median Order Value"] == "27.50"
+    assert order_metrics["Average Units per Order"] == "3.00"
+    assert order_metrics["Average Products per Order"] == "1.50"
+    assert order_metrics["Orders Analysed"] == "2"
 
 
 def test_retail_dashboard_product_limit_controls_table_and_chart(
@@ -141,7 +152,7 @@ def test_retail_dashboard_product_limit_controls_table_and_chart(
 
     assert not app.exception
     assert app.dataframe[0].value["stock_code"].tolist() == ["A"]
-    assert len(app.get("plotly_chart")) == 5
+    assert len(app.get("plotly_chart")) == 6
 
 
 def test_retail_dashboard_customer_limit_controls_rfm_table(
@@ -162,7 +173,7 @@ def test_retail_dashboard_customer_limit_controls_rfm_table(
 
     assert not app.exception
     assert app.dataframe[1].value["customer_id"].tolist() == [2]
-    assert len(app.get("plotly_chart")) == 5
+    assert len(app.get("plotly_chart")) == 6
 
 
 def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
@@ -178,8 +189,8 @@ def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
 
     assert not app.exception
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
-    assert len(app.get("plotly_chart")) == 3
-    assert len(app.dataframe) == 2
+    assert len(app.get("plotly_chart")) == 4
+    assert len(app.dataframe) == 3
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
     assert {metric.label for metric in app.metric} >= {"Gross Revenue", "Products"}
 
@@ -198,8 +209,8 @@ def test_retail_dashboard_handles_datasets_without_identified_customers(
 
     assert not app.exception
     assert any("No Identified Customers" in item.value for item in app.markdown)
-    assert len(app.get("plotly_chart")) == 3
-    assert len(app.dataframe) == 2
+    assert len(app.get("plotly_chart")) == 4
+    assert len(app.dataframe) == 3
     assert any("No Customer Cohort Data" in item.value for item in app.markdown)
 
 
