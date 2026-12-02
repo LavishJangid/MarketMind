@@ -637,3 +637,20 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (389 passed, 0 skipped, 0 failures, 0 errors).
   PR #31 was merged to main as 8c572c0d7f7a76d2c30d8c7d99402c53bcb913ab on
   2026-12-02; issue #30 is closed.
+
+### MM-052 — Retail Basket Size and Order Economics (re-baselined scope)
+
+- Added `marketmind.retail_orders.aggregate_invoice_performance` to produce
+  deterministic invoice-level gross revenue, units sold, distinct product
+  count, line count, and invoice timestamp.
+- Added immutable `OrderEconomicsSummary` and
+  `summarize_order_economics` for order count, total revenue, average/median
+  order value, average units per order, and average distinct products per order.
+- Extended the retail dashboard with basket KPIs, an invoice detail table,
+  and an order-value distribution histogram. Missing customer IDs do not
+  exclude valid invoices.
+- Added tests for distinct invoice/product counts, nullable customer IDs,
+  empty output, deterministic ordering, and input immutability.
+- Scope re-baselined because the original MM-052 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
