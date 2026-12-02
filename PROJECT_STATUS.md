@@ -507,3 +507,25 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-045 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
 - GitHub Actions run #46709911955 passed on Python 3.12: compileall, Ruff, and the full pytest suite (354 passed, 0 skipped, 0 failures, 0 errors). PR #19 was merged to main as ee7bdf4ad7386c3a851d15dfb2a3c4c550c9df44 on 2026-12-01.
+
+
+
+### MM-046 — Retail Analytics Dashboard: Dataset Selection and Sales Overview (re-baselined scope)
+
+- Replaced the Retail & E-commerce pending placeholder with a registered-data
+  dashboard. The view discovers canonical retail records through the backend
+  registry, supports dataset selection, and loads the chosen Parquet dataset
+  through the existing read-only ingestion API.
+- Added headline gross revenue, units sold, distinct invoices, distinct
+  products, and average order value using the existing retail metrics module.
+  Added a Plotly daily gross-revenue trend using MarketMind layout defaults.
+- Empty registries, absent retail datasets, empty transaction tables, registry
+  failures, unreadable files, and invalid prepared-retail schemas receive
+  explicit UI states; no sample metrics or synthetic charts are generated.
+- Banking and hospitality navigation remain unchanged. Product/customer
+  drilldowns, date filters, and ingestion UI are outside this issue's scope.
+- Added Streamlit AppTest coverage for real KPI calculations, daily chart
+  rendering, retail-only dataset selection, empty state, and invalid schemas.
+- Scope re-baselined because the original MM-046 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
