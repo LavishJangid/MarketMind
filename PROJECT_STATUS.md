@@ -445,7 +445,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   empty input, invalid contracts, deterministic results, and input immutability.
 - Scope re-baselined because the original MM-042 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
-- Verification pending GitHub Actions.
+- Verification: GitHub Actions run #46900927328 passed on Python 3.12: compileall, Ruff, and the full pytest suite (358 passed, 0 skipped, 0 failures, 0 errors). PR #21 was merged to main as 4d67bf7e901fa33f3a6a4ead48b74f7715fa7597 on 2026-12-02.
 
 
 ### MM-043 — Retail Product Performance Analytics (re-baselined scope)
