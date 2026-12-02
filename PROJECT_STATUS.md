@@ -529,3 +529,23 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-046 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
 - Verification pending GitHub Actions.
+
+
+
+### MM-047 — Retail Geographic Sales Performance (re-baselined scope)
+
+- Added `marketmind.retail_geography.aggregate_country_performance` for
+  country-level units, gross revenue, distinct invoices, distinct identified
+  customers, average order value, and revenue share.
+- Country labels are trimmed; missing/blank country values are excluded from
+  geographic groups. Revenue share is normalized over included country groups.
+  Missing customer IDs do not remove valid sales rows and are excluded from
+  distinct-customer counts.
+- Results sort by gross revenue descending and country ascending, with stable
+  typed empty output. The function reuses prepared-retail validation, is
+  deterministic, and does not mutate the input.
+- Added tests for country aggregation, missing values, distinct customers,
+  deterministic tie-breaking, empty inputs, invalid contracts, and immutability.
+- Scope re-baselined because the original MM-047 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
