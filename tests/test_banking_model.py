@@ -46,6 +46,10 @@ def test_bank_marketing_baseline_returns_stratified_holdout_metrics() -> None:
     assert result.train_size == 48
     assert result.test_size == 12
     assert result.holdout_positive_rate == 0.5
+    assert len(result.holdout_actual) == result.test_size
+    assert len(result.holdout_probabilities) == result.test_size
+    assert set(result.holdout_actual) == {False, True}
+    assert all(0.0 <= value <= 1.0 for value in result.holdout_probabilities)
     assert len(result.confusion_matrix) == 2
     assert all(len(row) == 2 for row in result.confusion_matrix)
     for metric in (
