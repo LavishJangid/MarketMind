@@ -633,4 +633,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   dependencies are introduced.
 - Scope re-baselined because the original MM-051 requirement was not present
   in the repository or accessible GitHub issue backlog.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46904797134 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (389 passed, 0 skipped, 0 failures, 0 errors).
+  PR #31 was merged to main as 8c572c0d7f7a76d2c30d8c7d99402c53bcb913ab on
+  2026-12-02; issue #30 is closed.
