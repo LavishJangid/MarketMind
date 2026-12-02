@@ -613,4 +613,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   partial-month disclosure, missing IDs, and existing dashboard compatibility.
 - Scope re-baselined because the original MM-050 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46903997374 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (375 passed, 0 skipped, 0 failures, 0 errors).
+  PR #29 was merged to main as 267286e93e931581ac8ecb4d680bd902af396788 on
+  2026-12-02; issue #28 is closed.
