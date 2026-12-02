@@ -6,6 +6,7 @@ import logging
 
 import plotly.express as px
 import streamlit as st
+from sklearn.metrics import precision_recall_curve, roc_curve
 
 from app.registry import normalize_industry_key
 from app.ui.components import (
@@ -17,11 +18,13 @@ from app.ui.components import (
 )
 from app.ui.theme import plotly_layout_defaults
 from marketmind.banking_frequency import aggregate_conversion_by_campaign_contacts
+from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.banking_metrics import (
     aggregate_campaign_by_segment,
     summarize_bank_campaign,
 )
 from marketmind.config import Settings
+from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
 from marketmind.registry import DatasetRecord, load_registry
 
@@ -31,6 +34,97 @@ _SEGMENT_OPTIONS = ("job", "marital", "education", "contact", "month", "poutcome
 
 def _format_dataset_label(record: DatasetRecord) -> str:
     return f"{record.metadata.name} · {record.metadata.dataset_id}"
+
+
+
+
+def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
+    """Render holdout-only diagnostic metrics and classification plots."""
+    st.divider()
+    st.subheader("Subscription Model Evaluation")
+    try:
+        evaluation = train_bank_marketing_baseline(campaigns)
+    except DataContractError as exc:
+        logger.info("Bank Marketing model evaluation unavailable: %s", exc)
+        render_empty_state(
+            title="Model Evaluation Unavailable",
+            message=(
+                "The selected dataset does not contain enough examples of both "
+                "subscription outcomes for a stratified holdout evaluation."
+            ),
+            detail=str(exc),
+        )
+        return
+
+    metrics = evaluation.metrics
+    render_kpi_row(
+        [
+            KpiItem(label="Accuracy", value=f"{metrics.accuracy:.1%}"),
+            KpiItem(label="Precision", value=f"{metrics.precision:.1%}"),
+            KpiItem(label="Recall", value=f"{metrics.recall:.1%}"),
+            KpiItem(label="F1 Score", value=f"{metrics.f1:.1%}"),
+            KpiItem(label="ROC-AUC", value=f"{metrics.roc_auc:.3f}"),
+            KpiItem(label="Average Precision", value=f"{metrics.average_precision:.3f}"),
+        ]
+    )
+    st.caption(
+        f"Stratified holdout: {evaluation.test_size:,} rows. "
+        "The post-contact duration feature is excluded. These are split-dependent "
+        "evaluation estimates, not guaranteed production performance."
+    )
+
+    actual = list(evaluation.holdout_actual)
+    probabilities = list(evaluation.holdout_probabilities)
+    false_positive_rate, true_positive_rate, _ = roc_curve(actual, probabilities)
+    precision, recall, _ = precision_recall_curve(actual, probabilities)
+
+    roc_column, pr_column = st.columns(2)
+    with roc_column:
+        roc_figure = px.line(
+            x=false_positive_rate,
+            y=true_positive_rate,
+            labels={
+                "x": "False Positive Rate",
+                "y": "True Positive Rate",
+            },
+        )
+        roc_figure.add_scatter(
+            x=[0, 1],
+            y=[0, 1],
+            mode="lines",
+            name="Chance",
+            line={"dash": "dash"},
+        )
+        roc_figure.update_layout(**plotly_layout_defaults("ROC Curve"))
+        roc_figure.update_xaxes(range=[0, 1])
+        roc_figure.update_yaxes(range=[0, 1])
+        st.plotly_chart(roc_figure, use_container_width=True)
+    with pr_column:
+        pr_figure = px.line(
+            x=recall,
+            y=precision,
+            labels={"x": "Recall", "y": "Precision"},
+        )
+        pr_figure.add_hline(
+            y=evaluation.holdout_positive_rate,
+            line_dash="dash",
+            annotation_text="Holdout prevalence",
+        )
+        pr_figure.update_layout(**plotly_layout_defaults("Precision-Recall Curve"))
+        pr_figure.update_xaxes(range=[0, 1])
+        pr_figure.update_yaxes(range=[0, 1])
+        st.plotly_chart(pr_figure, use_container_width=True)
+
+    confusion_figure = px.imshow(
+        [list(row) for row in evaluation.confusion_matrix],
+        x=["Predicted: No", "Predicted: Yes"],
+        y=["Actual: No", "Actual: Yes"],
+        text_auto=True,
+        aspect="auto",
+        labels={"x": "Predicted outcome", "y": "Actual outcome", "color": "Rows"},
+    )
+    confusion_figure.update_layout(**plotly_layout_defaults("Confusion Matrix"))
+    st.plotly_chart(confusion_figure, use_container_width=True)
 
 
 def render_banking_dashboard(settings: Settings) -> None:
@@ -230,3 +324,5 @@ def render_banking_dashboard(settings: Settings) -> None:
         )
         frequency_figure.update_yaxes(tickformat=".0%", range=[0, 1])
         st.plotly_chart(frequency_figure, use_container_width=True)
+
+    _render_model_evaluation(campaigns)
