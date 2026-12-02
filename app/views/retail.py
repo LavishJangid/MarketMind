@@ -25,6 +25,9 @@ from marketmind.retail_cohorts import (
     calculate_customer_cohort_retention,
 )
 from marketmind.retail_concentration import calculate_product_revenue_concentration
+from marketmind.retail_customer_concentration import (
+    calculate_customer_revenue_concentration,
+)
 from marketmind.retail_customers import calculate_customer_rfm
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
 from marketmind.retail_orders import (
@@ -100,9 +103,13 @@ def render_retail_dashboard(settings: Settings) -> None:
         if "customer_id" in transactions.columns:
             purchase_frequency = aggregate_customer_purchase_frequency(transactions)
             repeat_summary = summarize_repeat_purchase_behavior(transactions)
+            customer_concentration = calculate_customer_revenue_concentration(
+                transactions
+            )
         else:
             purchase_frequency = None
             repeat_summary = None
+            customer_concentration = None
     except Exception as exc:
         logger.exception("Unable to build retail analytics for dataset %s", selected_id)
         render_error_state(
@@ -664,3 +671,73 @@ def render_retail_dashboard(settings: Settings) -> None:
             **plotly_layout_defaults("Customer Purchase Frequency Distribution")
         )
         st.plotly_chart(repeat_figure, use_container_width=True)
+
+    st.subheader("Customer Revenue Concentration")
+    if customer_concentration is None or customer_concentration.empty:
+        render_empty_state(
+            title="Customer Revenue Concentration Unavailable",
+            message=(
+                "Customer revenue concentration requires identified customer IDs. "
+                "Sales and product analytics remain available."
+            ),
+        )
+    else:
+        top_customer_group = customer_concentration.loc[
+            customer_concentration["is_in_top_group"]
+        ]
+        top_customer_revenue_share = float(
+            top_customer_group["revenue_share"].sum()
+        )
+        st.metric(
+            "Top 10% Customer Revenue Share",
+            f"{top_customer_revenue_share:.1%}",
+        )
+        st.metric(
+            "Customers in Top 10% Group",
+            f"{len(top_customer_group):,}",
+        )
+        st.dataframe(
+            customer_concentration,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "customer_rank": st.column_config.NumberColumn(
+                    "Customer Rank", format="%d"
+                ),
+                "customer_id": st.column_config.NumberColumn(
+                    "Customer ID", format="%d"
+                ),
+                "monetary_value": st.column_config.NumberColumn(
+                    "Gross Revenue", format="%.2f"
+                ),
+                "revenue_share": st.column_config.NumberColumn(
+                    "Revenue Share", format="percent"
+                ),
+                "cumulative_revenue_share": st.column_config.NumberColumn(
+                    "Cumulative Revenue Share", format="percent"
+                ),
+                "cumulative_customer_share": st.column_config.NumberColumn(
+                    "Cumulative Customer Share", format="percent"
+                ),
+                "is_in_top_group": st.column_config.CheckboxColumn(
+                    "In Top 10% Group"
+                ),
+            },
+        )
+        customer_concentration_figure = px.line(
+            customer_concentration,
+            x="customer_rank",
+            y="cumulative_revenue_share",
+            markers=True,
+            labels={
+                "customer_rank": "Customer Rank (Revenue Descending)",
+                "cumulative_revenue_share": "Cumulative Revenue Share",
+            },
+        )
+        customer_concentration_figure.update_layout(
+            **plotly_layout_defaults("Cumulative Customer Revenue Concentration")
+        )
+        st.plotly_chart(
+            customer_concentration_figure,
+            use_container_width=True,
+        )
