@@ -276,14 +276,12 @@ def render_retail_dashboard(settings: Settings) -> None:
         x="frequency",
         y="monetary_value",
         color="recency_days",
-        hover_data=["customer_id", "first_purchase_date", "last_purchase_date"],
+        hover_data=["customer_id"],
         labels={
             "frequency": "Frequency (Distinct Invoices)",
             "monetary_value": "Monetary Value",
             "recency_days": "Recency (Days)",
             "customer_id": "Customer ID",
-            "first_purchase_date": "First Purchase",
-            "last_purchase_date": "Last Purchase",
         },
     )
     customer_figure.update_layout(
