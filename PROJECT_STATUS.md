@@ -657,3 +657,17 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (395 passed, 0 skipped, 0 failures, 0 errors).
   PR #33 was merged to main as 7c77a3acf1f9b7163f2f34a9fb17316bb5b3e6f5 on
   2026-12-02; issue #32 is closed.
+
+### MM-053 — Retail Day-of-Week Sales Patterns (re-baselined scope)
+
+- Added `marketmind.retail_weekdays.aggregate_weekday_sales` for gross revenue,
+  units sold, distinct invoices, and average order value by observed weekday.
+- Weekday results are ordered Monday through Sunday and include only weekdays
+  present in the selected dataset; missing weekdays are not inferred as zero.
+- Extended the retail dashboard with a weekday detail table and Plotly gross
+  revenue comparison chart.
+- Added unit and Streamlit AppTest coverage for calendar ordering, distinct
+  invoice counts, missing weekdays, empty data, and dashboard compatibility.
+- Scope re-baselined because the original MM-053 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
