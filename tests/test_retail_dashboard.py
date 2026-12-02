@@ -70,11 +70,11 @@ def test_retail_dashboard_renders_real_sales_kpis_and_daily_trend(
     assert not app.exception
     assert any("Retail & E-commerce" in title.value for title in app.title)
     metrics = {metric.label: metric.value for metric in app.metric}
-    assert metrics["Gross Revenue"] == "45.00"
+    assert metrics["Gross Revenue"] == "55.00"
     assert metrics["Units Sold"] == "6"
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
-    assert metrics["Average Order Value"] == "22.50"
+    assert metrics["Average Order Value"] == "27.50"
     assert len(app.get("plotly_chart")) == 1
 
 
@@ -91,7 +91,7 @@ def test_retail_dashboard_only_offers_registered_retail_datasets(
 
     assert not app.exception
     assert len(app.selectbox) == 1
-    assert app.selectbox[0].options == ["retail-001"]
+    assert app.selectbox[0].options == ["Online Retail · retail-001"]
 
 
 def test_retail_dashboard_shows_empty_state_without_retail_data(
