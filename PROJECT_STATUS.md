@@ -465,7 +465,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   immutability.
 - Scope re-baselined because the original MM-043 backlog description was not
   present in the repository or accessible GitHub issues. No new dependency.
-- Verification pending GitHub Actions.
+- Verification: GitHub Actions run #46901565057 passed on Python 3.12: compileall, Ruff, and the full pytest suite (370 passed, 0 skipped, 0 failures, 0 errors). PR #23 was merged to main as 5426ca7dc7f69120bb725a5d567c99c0bd0d7c87 on 2026-12-02.
 
 
 ### MM-044 — Retail Customer RFM Segmentation (re-baselined scope)
