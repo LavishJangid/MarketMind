@@ -134,7 +134,7 @@ def test_retail_dashboard_product_limit_controls_table_and_chart(
 
     assert not app.exception
     assert app.dataframe[0].value["stock_code"].tolist() == ["A"]
-    assert len(app.get("plotly_chart")) == 3
+    assert len(app.get("plotly_chart")) == 4
 
 
 def test_retail_dashboard_customer_limit_controls_rfm_table(
@@ -155,7 +155,7 @@ def test_retail_dashboard_customer_limit_controls_rfm_table(
 
     assert not app.exception
     assert app.dataframe[1].value["customer_id"].tolist() == [2]
-    assert len(app.get("plotly_chart")) == 3
+    assert len(app.get("plotly_chart")) == 4
 
 
 def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
