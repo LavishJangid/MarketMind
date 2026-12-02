@@ -747,4 +747,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   registry/dataset states, and invalid prepared data.
 - Scope re-baselined because the original MM-057 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46911086548 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (449 passed, 0 failures).
+  PR #43 was merged to main as 8571929dc1d0654812c95bfa0ae2de968e9aa4a6 on
+  2026-12-02; issue #42 is closed.
