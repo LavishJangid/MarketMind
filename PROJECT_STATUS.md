@@ -596,3 +596,21 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (375 passed, 0 skipped, 0 failures, 0 errors).
   PR #27 was merged to main as 35062391e4a83ac1ec44b46d41a4a9b5b678698f on
   2026-12-02; issue #26 is closed.
+
+
+### MM-050 — Retail Customer Cohort Retention Dashboard (re-baselined scope)
+
+- Extended the retail dashboard with monthly cohort retention using the
+  existing tidy cohort and retention-matrix analytics APIs.
+- Added a Plotly heatmap for acquisition month versus months since first
+  purchase, plus a detail table with cohort size, active customers, retention
+  rate, and partial-month status.
+- The latest partial observation month is explicitly flagged. Blank heatmap
+  cells remain unobserved cohort ages, not zero retention. Missing/invalid
+  customer IDs are excluded; datasets without identified customers show an
+  explicit empty state without hiding sales or product analytics.
+- Added AppTest coverage for heatmap rendering, expected cohort values,
+  partial-month disclosure, missing IDs, and existing dashboard compatibility.
+- Scope re-baselined because the original MM-050 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
