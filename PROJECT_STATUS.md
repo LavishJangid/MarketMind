@@ -783,8 +783,30 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Validates split configuration and minimum class counts; added tests for
   reproducibility, feature leakage exclusion, metrics, and immutability.
 - Scope re-baselined because the original MM-059 requirement was not present
-  in the repository or accessible GitHub issue backlog. No new dependencies.
+  in the repository or accessible GitHub issue backlog. Added runtime dependency
+  `scikit-learn>=1.5`.
 - GitHub Actions run #46913288887 passed on Python 3.12 after merge: compileall,
   Ruff, and the full pytest suite (466 passed, 0 failures).
   PR #47 was merged to main as 620d1b3d970cd56e977d62d9d67e9e3431f5f9f0 on
   2026-12-02; issue #46 is closed.
+
+
+### MM-060 — Bank Marketing Model Evaluation Dashboard (re-baselined scope)
+
+- Extended the immutable MM-059 baseline result with holdout labels and
+  positive-class probabilities, allowing all diagnostics to use the exact
+  stratified test partition.
+- Added a registered-data Banking & Marketing model evaluation section with
+  accuracy, precision, recall, F1, ROC-AUC, and average precision KPIs; ROC and
+  precision-recall curves; and a fixed-label confusion-matrix heatmap.
+- The dashboard discloses that `duration` is excluded and that holdout scores
+  are split-dependent estimates, not guaranteed production performance.
+  Insufficient or single-class datasets show a nonfatal unavailable state while
+  existing descriptive campaign analytics remain visible.
+- Added model-result and Streamlit AppTest coverage for holdout outputs, plots,
+  metrics, small datasets, and single-class datasets.
+- Scope re-baselined because the original MM-060 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Branch GitHub Actions run #46914437248 passed on Python 3.12: compileall,
+  Ruff, and the full pytest suite (468 passed, 0 failures). PR and merge
+  verification pending.

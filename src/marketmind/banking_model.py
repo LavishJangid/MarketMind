@@ -61,6 +61,8 @@ class BankMarketingBaselineResult:
     confusion_matrix: tuple[tuple[int, int], tuple[int, int]]
     train_size: int
     test_size: int
+    holdout_actual: tuple[bool, ...]
+    holdout_probabilities: tuple[float, ...]
     holdout_positive_rate: float
     feature_columns: tuple[str, ...]
     excluded_features: tuple[str, ...]
@@ -153,6 +155,8 @@ def train_bank_marketing_baseline(
         confusion_matrix=tuple(tuple(int(value) for value in row) for row in matrix),
         train_size=len(x_train),
         test_size=len(x_test),
+        holdout_actual=tuple(bool(value) for value in y_test.tolist()),
+        holdout_probabilities=tuple(float(value) for value in probabilities),
         holdout_positive_rate=float(y_test.mean()),
         feature_columns=tuple(feature_columns),
         excluded_features=_EXCLUDED_FEATURES,
