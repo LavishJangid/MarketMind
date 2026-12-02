@@ -549,3 +549,20 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-047 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
 - Verification pending GitHub Actions.
+
+
+### MM-048 — Retail Product Performance Dashboard (re-baselined scope)
+
+- Extended the registered-data Retail & E-commerce dashboard with product-level
+  performance from `marketmind.retail_products.aggregate_product_performance`.
+- Added a revenue-ranked product table with code, description, units, gross
+  revenue, invoice count, and weighted average selling price, plus a bounded
+  top-N selector and Plotly revenue chart.
+- Monetary values remain in the source dataset's currency; no currency symbol
+  or conversion is assumed. Empty datasets retain an explicit no-transactions
+  state, and no sample/demo values are generated.
+- Added Streamlit AppTest coverage for product metrics, ranking, top-N
+  interaction, empty datasets, and compatibility with existing dashboard views.
+- Scope re-baselined because the original MM-048 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
