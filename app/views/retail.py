@@ -32,6 +32,10 @@ from marketmind.retail_orders import (
     summarize_order_economics,
 )
 from marketmind.retail_products import aggregate_product_performance
+from marketmind.retail_repeat import (
+    aggregate_customer_purchase_frequency,
+    summarize_repeat_purchase_behavior,
+)
 from marketmind.retail_weekdays import aggregate_weekday_sales
 
 logger = logging.getLogger(__name__)
@@ -93,6 +97,12 @@ def render_retail_dashboard(settings: Settings) -> None:
         invoice_performance = aggregate_invoice_performance(transactions)
         order_summary = summarize_order_economics(transactions)
         weekday_sales = aggregate_weekday_sales(transactions)
+        if "customer_id" in transactions.columns:
+            purchase_frequency = aggregate_customer_purchase_frequency(transactions)
+            repeat_summary = summarize_repeat_purchase_behavior(transactions)
+        else:
+            purchase_frequency = None
+            repeat_summary = None
     except Exception as exc:
         logger.exception("Unable to build retail analytics for dataset %s", selected_id)
         render_error_state(
@@ -582,3 +592,75 @@ def render_retail_dashboard(settings: Settings) -> None:
             **plotly_layout_defaults("Gross Revenue by Weekday")
         )
         st.plotly_chart(weekday_figure, use_container_width=True)
+
+    st.subheader("Repeat Purchase & Customer Loyalty")
+    if purchase_frequency is None or repeat_summary is None:
+        render_empty_state(
+            title="Customer IDs Unavailable",
+            message=(
+                "Repeat-purchase metrics require customer identifiers. "
+                "Sales, product, and order analytics remain available."
+            ),
+        )
+    elif purchase_frequency.empty or repeat_summary.identified_customer_count == 0:
+        render_empty_state(
+            title="No Identified Customers for Repeat Analysis",
+            message=(
+                "No valid customer identifiers are available. "
+                "Repeat-purchase rates are not inferred."
+            ),
+        )
+    else:
+        render_kpi_row(
+            [
+                KpiItem(
+                    label="Identified Customers",
+                    value=f"{repeat_summary.identified_customer_count:,}",
+                ),
+                KpiItem(
+                    label="Repeat Customers",
+                    value=f"{repeat_summary.repeat_customer_count:,}",
+                ),
+                KpiItem(
+                    label="Repeat Customer Rate",
+                    value=f"{repeat_summary.repeat_customer_rate:.1%}",
+                ),
+                KpiItem(
+                    label="Avg Invoices per Customer",
+                    value=f"{repeat_summary.average_invoices_per_customer:.2f}",
+                ),
+                KpiItem(
+                    label="Repeat Revenue Share",
+                    value=f"{repeat_summary.repeat_revenue_share:.1%}",
+                ),
+            ]
+        )
+        st.dataframe(
+            purchase_frequency,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "invoice_frequency": st.column_config.NumberColumn(
+                    "Distinct Invoices per Customer", format="%d"
+                ),
+                "customer_count": st.column_config.NumberColumn(
+                    "Customer Count", format="%d"
+                ),
+                "customer_share": st.column_config.NumberColumn(
+                    "Customer Share", format="percent"
+                ),
+            },
+        )
+        repeat_figure = px.bar(
+            purchase_frequency,
+            x="invoice_frequency",
+            y="customer_count",
+            labels={
+                "invoice_frequency": "Distinct Invoices per Customer",
+                "customer_count": "Number of Customers",
+            },
+        )
+        repeat_figure.update_layout(
+            **plotly_layout_defaults("Customer Purchase Frequency Distribution")
+        )
+        st.plotly_chart(repeat_figure, use_container_width=True)

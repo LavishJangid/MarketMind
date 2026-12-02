@@ -674,3 +674,21 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (399 passed, 0 failures).
   PR #35 was merged to main as 94941f6b9068245b1ead6dd6914a5dc4943afd21 on
   2026-12-02; issue #34 is closed.
+
+### MM-054 — Retail Repeat Purchase and Customer Loyalty Metrics (re-baselined scope)
+
+- Added immutable `RepeatPurchaseSummary`,
+  `summarize_repeat_purchase_behavior`, and
+  `aggregate_customer_purchase_frequency` for identified retail customers.
+- Frequency is based on distinct invoice counts, not transaction lines. Summary
+  metrics include one-time/repeat customers, repeat-customer rate, average
+  invoices per customer, repeat-customer revenue, and repeat-revenue share.
+- Extended the retail dashboard with repeat-purchase KPI cards, a frequency
+  distribution table, and a Plotly customer-frequency chart.
+- Missing/invalid customer IDs are excluded; datasets without identified
+  customers show an explicit empty state without hiding sales/order analytics.
+- Added tests for repeat and one-time customers, missing IDs, stable empty
+  outputs, deterministic results, and input immutability.
+- Scope re-baselined because the original MM-054 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
