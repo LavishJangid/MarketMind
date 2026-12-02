@@ -20,6 +20,7 @@ from marketmind.config import Settings
 from marketmind.ingestion import load_dataset
 from marketmind.registry import DatasetRecord, load_registry
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
+from marketmind.retail_products import aggregate_product_performance
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ def _format_dataset_label(record: DatasetRecord) -> str:
 
 
 def render_retail_dashboard(settings: Settings) -> None:
-    """Render registered retail dataset selection, sales KPIs, and daily revenue."""
+    """Render registered retail dataset selection and sales/product analytics."""
     render_page_header(
         title="Retail & E-commerce",
         subtitle="Sales performance overview from validated, registered retail transactions.",
@@ -75,6 +76,7 @@ def render_retail_dashboard(settings: Settings) -> None:
         transactions = load_dataset(settings, selected_id)
         summary = summarize_retail_sales(transactions)
         daily_sales = aggregate_daily_sales(transactions)
+        product_performance = aggregate_product_performance(transactions)
     except Exception as exc:
         logger.exception("Unable to build retail analytics for dataset %s", selected_id)
         render_error_state(
@@ -130,3 +132,67 @@ def render_retail_dashboard(settings: Settings) -> None:
     )
     figure.update_layout(**plotly_layout_defaults("Daily Gross Revenue"))
     st.plotly_chart(figure, use_container_width=True)
+
+    st.subheader("Product Performance")
+    if product_performance.empty:
+        render_empty_state(
+            title="No Product Performance Available",
+            message="No product-level sales observations are available for this dataset.",
+        )
+        return
+
+    maximum_products = min(20, len(product_performance))
+    product_limit = st.slider(
+        "Top products to display",
+        min_value=1,
+        max_value=maximum_products,
+        value=min(10, maximum_products),
+        key="marketmind_retail_product_limit",
+    )
+    top_products = product_performance.head(product_limit).copy()
+    st.caption(
+        f"Showing the top {len(top_products)} of {len(product_performance)} products "
+        "ranked by gross revenue."
+    )
+    st.dataframe(
+        top_products,
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "stock_code": st.column_config.TextColumn("Product Code"),
+            "description": st.column_config.TextColumn("Description"),
+            "units_sold": st.column_config.NumberColumn("Units Sold", format="%d"),
+            "gross_revenue": st.column_config.NumberColumn(
+                "Gross Revenue", format="%.2f"
+            ),
+            "invoice_count": st.column_config.NumberColumn("Invoices", format="%d"),
+            "average_selling_price": st.column_config.NumberColumn(
+                "Avg. Selling Price", format="%.2f"
+            ),
+        },
+    )
+
+    product_figure = px.bar(
+        top_products,
+        x="stock_code",
+        y="gross_revenue",
+        hover_data=[
+            "description",
+            "units_sold",
+            "invoice_count",
+            "average_selling_price",
+        ],
+        category_orders={"stock_code": top_products["stock_code"].tolist()},
+        labels={
+            "stock_code": "Product Code",
+            "gross_revenue": "Gross Revenue",
+            "description": "Description",
+            "units_sold": "Units Sold",
+            "invoice_count": "Invoices",
+            "average_selling_price": "Avg. Selling Price",
+        },
+    )
+    product_figure.update_layout(
+        **plotly_layout_defaults("Top Products by Gross Revenue")
+    )
+    st.plotly_chart(product_figure, use_container_width=True)
