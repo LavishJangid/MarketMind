@@ -569,3 +569,21 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Scope re-baselined because the original MM-048 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
 - Verification pending GitHub Actions.
+
+
+### MM-049 — Retail Customer RFM Dashboard (re-baselined scope)
+
+- Extended the registered-data retail dashboard with customer-level raw RFM
+  metrics from `marketmind.retail_customers.calculate_customer_rfm`.
+- Added identified-customer count, a monetary-value-ranked customer table,
+  bounded top-N selection, and a frequency-versus-monetary scatter plot colored
+  by recency. The latest transaction date is shown as the analysis reference.
+- Missing/invalid customer IDs are excluded by the existing analytics contract.
+  Datasets without customer_id or without identified customers show explicit
+  empty states while preserving sales and product analytics. No quantile scores
+  or unsupported segment labels are assigned.
+- Added AppTest coverage for expected RFM values, ranking, top-N interaction,
+  missing customer identifiers, and all-unidentified datasets.
+- Scope re-baselined because the original MM-049 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
