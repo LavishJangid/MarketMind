@@ -27,6 +27,10 @@ from marketmind.retail_cohorts import (
 from marketmind.retail_concentration import calculate_product_revenue_concentration
 from marketmind.retail_customers import calculate_customer_rfm
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
+from marketmind.retail_orders import (
+    aggregate_invoice_performance,
+    summarize_order_economics,
+)
 from marketmind.retail_products import aggregate_product_performance
 
 logger = logging.getLogger(__name__)
@@ -85,6 +89,8 @@ def render_retail_dashboard(settings: Settings) -> None:
         daily_sales = aggregate_daily_sales(transactions)
         product_performance = aggregate_product_performance(transactions)
         revenue_concentration = calculate_product_revenue_concentration(transactions)
+        invoice_performance = aggregate_invoice_performance(transactions)
+        order_summary = summarize_order_economics(transactions)
     except Exception as exc:
         logger.exception("Unable to build retail analytics for dataset %s", selected_id)
         render_error_state(
@@ -465,3 +471,59 @@ def render_retail_dashboard(settings: Settings) -> None:
             **plotly_layout_defaults("Cumulative Product Revenue Concentration")
         )
         st.plotly_chart(concentration_figure, use_container_width=True)
+
+    st.subheader("Basket & Order Economics")
+    if invoice_performance.empty:
+        render_empty_state(
+            title="No Order Economics Available",
+            message="No invoice-level basket observations are available for this dataset.",
+        )
+    else:
+        render_kpi_row(
+            [
+                KpiItem(
+                    label="Median Order Value",
+                    value=f"{order_summary.median_order_value:,.2f}",
+                    help_text="Median gross revenue across distinct invoices.",
+                ),
+                KpiItem(
+                    label="Average Units per Order",
+                    value=f"{order_summary.average_units_per_order:,.2f}",
+                ),
+                KpiItem(
+                    label="Average Products per Order",
+                    value=f"{order_summary.average_products_per_order:,.2f}",
+                ),
+                KpiItem(label="Orders Analysed", value=f"{order_summary.order_count:,}"),
+            ]
+        )
+        st.dataframe(
+            invoice_performance,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "invoice_no": st.column_config.TextColumn("Invoice"),
+                "invoice_date": st.column_config.DatetimeColumn("Invoice Date"),
+                "gross_revenue": st.column_config.NumberColumn(
+                    "Gross Revenue", format="%.2f"
+                ),
+                "units_sold": st.column_config.NumberColumn("Units Sold", format="%d"),
+                "product_count": st.column_config.NumberColumn(
+                    "Distinct Products", format="%d"
+                ),
+                "line_count": st.column_config.NumberColumn("Line Items", format="%d"),
+            },
+        )
+        order_value_figure = px.histogram(
+            invoice_performance,
+            x="gross_revenue",
+            nbins=min(30, len(invoice_performance)),
+            labels={
+                "gross_revenue": "Order Gross Revenue",
+                "count": "Number of Orders",
+            },
+        )
+        order_value_figure.update_layout(
+            **plotly_layout_defaults("Order Value Distribution")
+        )
+        st.plotly_chart(order_value_figure, use_container_width=True)
