@@ -714,3 +714,19 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (418 passed, 0 failures).
   PR #39 was merged to main as bcdca0432461a3e7f1f2a4a8435d0e028da857db on
   2026-12-02; issue #38 is closed.
+
+### MM-056 — Bank Marketing Dataset Preparation (re-baselined scope)
+
+- Added `marketmind.banking.prepare_bank_marketing` for the canonical 17-field
+  UCI `bank-full.csv` schema, with normalized headers and a stable output
+  ending in boolean `subscribed`.
+- Validates finite integral numeric fields and business-domain boundaries;
+  normalizes categories, preserves explicit unknown values, negative balances,
+  and the `pdays=-1` never-contacted sentinel.
+- Extra columns are ignored; input row order is preserved and input is never
+  mutated. No dataset files are committed and no new dependencies are added.
+- Added tests for schema, header normalization, category cleanup, numeric
+  boundaries, target validation, empty data, determinism, and immutability.
+- Scope re-baselined because the original MM-056 requirement was not present
+  in the repository or accessible GitHub issue backlog.
+- Verification pending GitHub Actions.
