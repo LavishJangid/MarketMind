@@ -97,7 +97,7 @@ def run_app() -> None:
     except ConfigurationError as exc:
         render_page_header(
             title="MarketMind",
-            subtitle="Multi-industry Business Intelligence & Data Science Platform",
+            subtitle="Multi-Industry Business Intelligence & Data Science Platform",
             badge="Configuration Error",
         )
         render_error_state(
