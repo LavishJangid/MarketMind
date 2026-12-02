@@ -59,8 +59,8 @@ def render_banking_dashboard(settings: Settings) -> None:
         render_empty_state(
             title="No Banking Datasets Registered",
             message=(
-                "Register a prepared UCI Bank Marketing dataset to enable campaign",
-                "response KPIs and segment conversion analysis. No sample metrics are shown.",
+                "Register a prepared UCI Bank Marketing dataset to enable campaign "
+                "response KPIs and segment conversion analysis. No sample metrics are shown."
             ),
             detail=f"Configured data directory: {settings.data_dir}",
         )
@@ -84,8 +84,8 @@ def render_banking_dashboard(settings: Settings) -> None:
             title="Banking Dataset Could Not Be Analyzed",
             message=str(exc),
             detail=(
-                "The selected dataset must use the prepared Bank Marketing schema",
-                "with a boolean subscribed target.",
+                "The selected dataset must use the prepared Bank Marketing schema "
+                "with a boolean subscribed target."
             ),
         )
         return
@@ -143,8 +143,8 @@ def render_banking_dashboard(settings: Settings) -> None:
         return
 
     st.caption(
-        "Conversion rate is subscriptions divided by contact rows. Segment differences",
-        " are descriptive and do not establish causal campaign impact.",
+        "Conversion rate is subscriptions divided by contact rows. Segment differences "
+        "are descriptive and do not establish causal campaign impact."
     )
     st.dataframe(
         segment_performance,
