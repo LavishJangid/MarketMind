@@ -78,7 +78,7 @@ def test_overview_renders_registry_error_state(
     assert any("Dataset Registry Could Not Be Loaded" in error.value for error in at.error)
 
 
-def test_sidebar_navigation_shows_pending_industry_shell(
+def test_sidebar_navigation_opens_retail_dashboard_empty_state(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -89,7 +89,7 @@ def test_sidebar_navigation_shows_pending_industry_shell(
 
     assert not at.exception
     assert any("Retail & E-commerce" in title.value for title in at.title)
-    assert any("Analytics Not Yet Implemented" in md.value for md in at.markdown)
+    assert any("No Retail Datasets Registered" in md.value for md in at.markdown)
 
 
 def test_invalid_configuration_renders_error_component(
