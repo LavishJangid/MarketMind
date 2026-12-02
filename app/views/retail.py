@@ -24,6 +24,7 @@ from marketmind.retail_cohorts import (
     build_cohort_retention_matrix,
     calculate_customer_cohort_retention,
 )
+from marketmind.retail_concentration import calculate_product_revenue_concentration
 from marketmind.retail_customers import calculate_customer_rfm
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
 from marketmind.retail_products import aggregate_product_performance
@@ -83,6 +84,7 @@ def render_retail_dashboard(settings: Settings) -> None:
         summary = summarize_retail_sales(transactions)
         daily_sales = aggregate_daily_sales(transactions)
         product_performance = aggregate_product_performance(transactions)
+        revenue_concentration = calculate_product_revenue_concentration(transactions)
     except Exception as exc:
         logger.exception("Unable to build retail analytics for dataset %s", selected_id)
         render_error_state(
@@ -397,3 +399,69 @@ def render_retail_dashboard(settings: Settings) -> None:
                         ),
                     },
                 )
+
+    st.subheader("Revenue Concentration (80/20 Analysis)")
+    if revenue_concentration.empty:
+        render_empty_state(
+            title="No Revenue Concentration Available",
+            message=(
+                "No product-level revenue observations are available for this dataset."
+            ),
+        )
+    else:
+        required_products = revenue_concentration.loc[
+            revenue_concentration["is_within_threshold"]
+        ]
+        catalog_share = len(required_products) / len(revenue_concentration)
+        st.metric("Products to 80% Revenue", f"{len(required_products):,}")
+        st.metric("Catalog Share for 80% Revenue", f"{catalog_share:.1%}")
+        st.caption(
+            "The first product that reaches or crosses 80% cumulative revenue "
+            "is included in the required-product count."
+        )
+        st.dataframe(
+            revenue_concentration,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "product_rank": st.column_config.NumberColumn(
+                    "Product Rank", format="%d"
+                ),
+                "stock_code": st.column_config.TextColumn("Product Code"),
+                "description": st.column_config.TextColumn("Description"),
+                "gross_revenue": st.column_config.NumberColumn(
+                    "Gross Revenue", format="%.2f"
+                ),
+                "revenue_share": st.column_config.NumberColumn(
+                    "Revenue Share", format="percent"
+                ),
+                "cumulative_revenue_share": st.column_config.NumberColumn(
+                    "Cumulative Revenue Share", format="percent"
+                ),
+                "cumulative_product_share": st.column_config.NumberColumn(
+                    "Cumulative Catalog Share", format="percent"
+                ),
+                "is_within_threshold": st.column_config.CheckboxColumn(
+                    "Needed for 80% Revenue"
+                ),
+            },
+        )
+        concentration_figure = px.line(
+            revenue_concentration,
+            x="product_rank",
+            y="cumulative_revenue_share",
+            markers=True,
+            labels={
+                "product_rank": "Product Rank (Revenue Descending)",
+                "cumulative_revenue_share": "Cumulative Revenue Share",
+            },
+        )
+        concentration_figure.add_hline(
+            y=0.8,
+            line_dash="dash",
+            annotation_text="80% revenue target",
+        )
+        concentration_figure.update_layout(
+            **plotly_layout_defaults("Cumulative Product Revenue Concentration")
+        )
+        st.plotly_chart(concentration_figure, use_container_width=True)
