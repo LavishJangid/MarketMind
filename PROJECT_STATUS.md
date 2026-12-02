@@ -528,10 +528,10 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   rendering, retail-only dataset selection, empty state, and invalid schemas.
 - Scope re-baselined because the original MM-046 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- GitHub Actions run #46902370125 passed on Python 3.12 after merge: compileall,
-  Ruff, and the full pytest suite (372 passed, 0 skipped, 0 failures, 0 errors).
-  PR #25 was merged to main as 33c867131b9d5a83e7ca8cde3cfb151fbb8c06a6 on
-  2026-12-02; issue #24 is closed.
+- GitHub Actions run #46901084448 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (358 passed, 0 skipped, 0 failures, 0 errors).
+  PR #21 was merged to main as 4d67bf7e901fa33f3a6a4ead48b74f7715fa7597 on
+  2026-12-02; issue #20 is closed.
 
 
 
@@ -551,7 +551,10 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   deterministic tie-breaking, empty inputs, invalid contracts, and immutability.
 - Scope re-baselined because the original MM-047 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46901736730 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (370 passed, 0 skipped, 0 failures, 0 errors).
+  PR #23 was merged to main as 5426ca7dc7f69120bb725a5d567c99c0bd0d7c87 on
+  2026-12-02; issue #22 is closed.
 
 
 ### MM-048 — Retail Product Performance Dashboard (re-baselined scope)
@@ -568,7 +571,10 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   interaction, empty datasets, and compatibility with existing dashboard views.
 - Scope re-baselined because the original MM-048 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46902370125 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (372 passed, 0 skipped, 0 failures, 0 errors).
+  PR #25 was merged to main as 33c867131b9d5a83e7ca8cde3cfb151fbb8c06a6 on
+  2026-12-02; issue #24 is closed.
 
 
 ### MM-049 — Retail Customer RFM Dashboard (re-baselined scope)
@@ -586,4 +592,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   missing customer identifiers, and all-unidentified datasets.
 - Scope re-baselined because the original MM-049 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46903199727 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (375 passed, 0 skipped, 0 failures, 0 errors).
+  PR #27 was merged to main as 35062391e4a83ac1ec44b46d41a4a9b5b678698f on
+  2026-12-02; issue #26 is closed.
