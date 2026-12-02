@@ -91,7 +91,7 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
     assert metrics["Average Order Value"] == "27.50"
-    assert len(app.get("plotly_chart")) == 8
+    assert len(app.get("plotly_chart")) == 9
     assert {metric.label: metric.value for metric in app.metric}["Identified Customers"] == "2"
 
     product_table = app.dataframe[0].value
@@ -173,7 +173,7 @@ def test_retail_dashboard_product_limit_controls_table_and_chart(
 
     assert not app.exception
     assert app.dataframe[0].value["stock_code"].tolist() == ["A"]
-    assert len(app.get("plotly_chart")) == 8
+    assert len(app.get("plotly_chart")) == 9
 
 
 def test_retail_dashboard_customer_limit_controls_rfm_table(
@@ -194,7 +194,7 @@ def test_retail_dashboard_customer_limit_controls_rfm_table(
 
     assert not app.exception
     assert app.dataframe[1].value["customer_id"].tolist() == [2]
-    assert len(app.get("plotly_chart")) == 8
+    assert len(app.get("plotly_chart")) == 9
 
 
 def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
@@ -238,6 +238,7 @@ def test_retail_dashboard_handles_datasets_without_identified_customers(
     assert len(app.dataframe) == 4
     assert any("No Customer Cohort Data" in item.value for item in app.markdown)
     assert any("No Identified Customers for Repeat Analysis" in item.value for item in app.markdown)
+    assert any("Customer Revenue Concentration Unavailable" in item.value for item in app.markdown)
 
 
 def test_retail_dashboard_renders_repeat_purchase_metrics_and_distribution(
@@ -259,7 +260,14 @@ def test_retail_dashboard_renders_repeat_purchase_metrics_and_distribution(
     frequency_table = app.dataframe[6].value
     assert frequency_table["invoice_frequency"].tolist() == [1, 2]
     assert frequency_table["customer_count"].tolist() == [2, 1]
-    assert len(app.get("plotly_chart")) == 8
+
+    customer_concentration_table = app.dataframe[7].value
+    assert customer_concentration_table["customer_id"].tolist() == [2, 1]
+    assert customer_concentration_table["is_in_top_group"].tolist() == [True, False]
+    concentration_metrics = {metric.label: metric.value for metric in app.metric}
+    assert concentration_metrics["Top 10% Customer Revenue Share"] == "54.5%"
+    assert concentration_metrics["Customers in Top 10% Group"] == "1"
+    assert len(app.get("plotly_chart")) == 9
 
 
 def test_retail_dashboard_only_offers_registered_retail_datasets(
