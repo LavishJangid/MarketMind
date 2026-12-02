@@ -16,6 +16,7 @@ from app.ui.components import (
     render_page_header,
 )
 from app.ui.theme import plotly_layout_defaults
+from marketmind.banking_frequency import aggregate_conversion_by_campaign_contacts
 from marketmind.banking_metrics import (
     aggregate_campaign_by_segment,
     summarize_bank_campaign,
@@ -81,6 +82,7 @@ def render_banking_dashboard(settings: Settings) -> None:
     try:
         campaigns = load_dataset(settings, selected_id)
         summary = summarize_bank_campaign(campaigns)
+        contact_frequency = aggregate_conversion_by_campaign_contacts(campaigns)
     except Exception as exc:
         logger.exception("Unable to build banking analytics for dataset %s", selected_id)
         render_error_state(
@@ -178,3 +180,53 @@ def render_banking_dashboard(settings: Settings) -> None:
     figure.update_layout(**plotly_layout_defaults("Campaign Conversion Rate by Segment"))
     figure.update_yaxes(tickformat=".0%", range=[0, 1])
     st.plotly_chart(figure, use_container_width=True)
+
+    st.subheader("Conversion by Current Campaign Contact Count")
+    if contact_frequency.empty:
+        render_empty_state(
+            title="No Campaign Contact-Frequency Data",
+            message="No observed campaign contact counts are available for this dataset.",
+        )
+    else:
+        st.caption(
+            "Each point shows observed conversion for an exact number of contacts. "
+            "Differences are descriptive and do not prove that more calls cause conversion."
+        )
+        st.dataframe(
+            contact_frequency,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "campaign_contacts": st.column_config.NumberColumn(
+                    "Contacts in Current Campaign", format="%d"
+                ),
+                "contact_count": st.column_config.NumberColumn(
+                    "Campaign Rows", format="%d"
+                ),
+                "subscriptions": st.column_config.NumberColumn(
+                    "Subscriptions", format="%d"
+                ),
+                "conversion_rate": st.column_config.NumberColumn(
+                    "Conversion Rate", format="percent"
+                ),
+                "average_call_duration": st.column_config.NumberColumn(
+                    "Avg Call Duration (sec)", format="%.1f"
+                ),
+            },
+        )
+        frequency_figure = px.line(
+            contact_frequency,
+            x="campaign_contacts",
+            y="conversion_rate",
+            markers=True,
+            labels={
+                "campaign_contacts": "Contacts During Current Campaign",
+                "conversion_rate": "Conversion Rate",
+            },
+            hover_data=["contact_count", "subscriptions", "average_call_duration"],
+        )
+        frequency_figure.update_layout(
+            **plotly_layout_defaults("Conversion Rate by Campaign Contact Count")
+        )
+        frequency_figure.update_yaxes(tickformat=".0%", range=[0, 1])
+        st.plotly_chart(frequency_figure, use_container_width=True)
