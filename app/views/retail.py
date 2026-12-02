@@ -19,9 +19,9 @@ from app.ui.theme import plotly_layout_defaults
 from marketmind.config import Settings
 from marketmind.ingestion import load_dataset
 from marketmind.registry import DatasetRecord, load_registry
+from marketmind.retail_customers import calculate_customer_rfm
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
 from marketmind.retail_products import aggregate_product_performance
-from marketmind.retail_customers import calculate_customer_rfm
 
 logger = logging.getLogger(__name__)
 
