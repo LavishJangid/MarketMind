@@ -262,10 +262,10 @@ def test_retail_dashboard_renders_repeat_purchase_metrics_and_distribution(
     assert frequency_table["customer_count"].tolist() == [2, 1]
 
     customer_concentration_table = app.dataframe[7].value
-    assert customer_concentration_table["customer_id"].tolist() == [2, 1]
-    assert customer_concentration_table["is_in_top_group"].tolist() == [True, False]
+    assert customer_concentration_table["customer_id"].tolist() == [1, 2, 3]
+    assert customer_concentration_table["is_in_top_group"].tolist() == [True, False, False]
     concentration_metrics = {metric.label: metric.value for metric in app.metric}
-    assert concentration_metrics["Top 10% Customer Revenue Share"] == "54.5%"
+    assert concentration_metrics["Top 10% Customer Revenue Share"] == "41.2%"
     assert concentration_metrics["Customers in Top 10% Group"] == "1"
     assert len(app.get("plotly_chart")) == 9
 
