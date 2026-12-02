@@ -770,3 +770,18 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (452 passed, 0 failures).
   PR #45 was merged to main as 9a65627bf9636e2649388acbc9ff3c08ccab4b40 on
   2026-12-02; issue #44 is closed.
+
+### MM-059 — Bank Marketing Logistic Regression Baseline (re-baselined scope)
+
+- Added `marketmind.banking_model.train_bank_marketing_baseline` with a
+  deterministic stratified holdout split and a scikit-learn preprocessing
+  pipeline (numeric scaling, categorical one-hot encoding, logistic regression).
+- Reports accuracy, precision, recall, F1, ROC-AUC, average precision, a
+  fixed-label confusion matrix, split sizes, and holdout positive rate.
+- Explicitly excludes `duration`, which is only known after the call and would
+  leak post-contact information into a pre-contact subscription model.
+- Validates split configuration and minimum class counts; added tests for
+  reproducibility, feature leakage exclusion, metrics, and immutability.
+- Scope re-baselined because the original MM-059 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
