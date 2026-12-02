@@ -133,6 +133,7 @@ def test_prepare_bank_marketing_rejects_invalid_values(
     column: str, value: object, message: str
 ) -> None:
     dataframe = _bank_data()
+    dataframe[column] = dataframe[column].astype("object")
     dataframe.loc[0, column] = value
 
     with pytest.raises(DataContractError, match=message):
