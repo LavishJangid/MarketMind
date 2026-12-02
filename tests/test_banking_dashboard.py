@@ -89,7 +89,12 @@ def test_banking_dashboard_renders_registered_campaign_metrics_and_segments(
     assert segment_table["contact_count"].tolist() == [2, 1, 1]
     assert segment_table["subscriptions"].tolist() == [2, 0, 0]
     assert segment_table["conversion_rate"].tolist() == [1.0, 0.0, 0.0]
-    assert len(app.get("plotly_chart")) == 1
+    frequency_table = app.dataframe[1].value
+    assert frequency_table["campaign_contacts"].tolist() == [1, 2]
+    assert frequency_table["contact_count"].tolist() == [2, 2]
+    assert frequency_table["subscriptions"].tolist() == [1, 1]
+    assert frequency_table["conversion_rate"].tolist() == [0.5, 0.5]
+    assert len(app.get("plotly_chart")) == 2
 
 
 def test_banking_dashboard_segment_selector_updates_aggregation(
@@ -108,7 +113,7 @@ def test_banking_dashboard_segment_selector_updates_aggregation(
 
     assert not app.exception
     assert set(app.dataframe[0].value["segment"]) == {"may", "jun", "jul"}
-    assert len(app.get("plotly_chart")) == 1
+    assert len(app.get("plotly_chart")) == 2
 
 
 def test_banking_dashboard_shows_empty_state_without_banking_datasets(
