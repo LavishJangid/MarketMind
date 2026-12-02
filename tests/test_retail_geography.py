@@ -30,7 +30,7 @@ def test_country_performance_calculates_metrics_and_revenue_share() -> None:
     assert result["units_sold"].tolist() == [4, 3]
     assert result["gross_revenue"].tolist() == [50.0, 25.0]
     assert result["invoice_count"].tolist() == [2, 1]
-    assert result["customer_count"].tolist() == [0, 1]
+    assert result["customer_count"].tolist() == [1, 1]
     assert result["average_order_value"].tolist() == [25.0, 25.0]
     assert result["revenue_share"].sum() == pytest.approx(1.0)
     assert result["revenue_share"].tolist() == pytest.approx([2 / 3, 1 / 3])
