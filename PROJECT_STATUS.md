@@ -788,3 +788,20 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (466 passed, 0 failures).
   PR #47 was merged to main as 620d1b3d970cd56e977d62d9d67e9e3431f5f9f0 on
   2026-12-02; issue #46 is closed.
+
+### MM-060 — Banking Model Evaluation Dashboard (re-baselined scope)
+
+- Added an explicit train button to the Banking & Marketing page; logistic
+  regression is not retrained on every Streamlit rerun.
+- Stores the MM-059 baseline result in session state under the selected
+  banking dataset ID so it remains available during subsequent page reruns.
+- Displays accuracy, precision, recall, F1, ROC-AUC, average precision, a
+  fixed-label confusion matrix, split sizes, random seed, and the explicit
+  exclusion of post-contact `duration`.
+- Training failures (including insufficient class counts for stratification)
+  are surfaced as actionable UI errors without hiding descriptive analytics.
+- Added AppTest coverage for on-demand training, session-state persistence,
+  confusion matrix labels, and insufficient-data handling.
+- Scope re-baselined because the original MM-060 requirement was not present
+  in the repository or accessible GitHub issue backlog.
+- Verification pending GitHub Actions.
