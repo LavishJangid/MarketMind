@@ -75,7 +75,7 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
     assert metrics["Average Order Value"] == "27.50"
-    assert len(app.get("plotly_chart")) == 3
+    assert len(app.get("plotly_chart")) == 4
     assert {metric.label: metric.value for metric in app.metric}["Identified Customers"] == "2"
 
     product_table = app.dataframe[0].value
@@ -90,6 +90,13 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert customer_table["recency_days"].tolist() == [0, 1]
     assert customer_table["frequency"].tolist() == [1, 1]
     assert customer_table["monetary_value"].tolist() == [30.0, 25.0]
+
+    cohort_table = app.dataframe[2].value
+    assert cohort_table["cohort_size"].tolist() == [2]
+    assert cohort_table["active_customers"].tolist() == [2]
+    assert cohort_table["retention_rate"].tolist() == [1.0]
+    assert cohort_table["is_partial_month"].tolist() == [True]
+    assert any("partial observation month" in item.value.lower() for item in app.warning)
 
 
 def test_retail_dashboard_product_limit_controls_table_and_chart(
@@ -166,6 +173,7 @@ def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
     assert len(app.get("plotly_chart")) == 2
     assert len(app.dataframe) == 1
+    assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
     assert {metric.label for metric in app.metric} >= {"Gross Revenue", "Products"}
 
 
@@ -185,6 +193,7 @@ def test_retail_dashboard_handles_datasets_without_identified_customers(
     assert any("No Identified Customers" in item.value for item in app.markdown)
     assert len(app.get("plotly_chart")) == 2
     assert len(app.dataframe) == 1
+    assert any("No Customer Cohort Data" in item.value for item in app.markdown)
 
 
 def test_retail_dashboard_only_offers_registered_retail_datasets(
