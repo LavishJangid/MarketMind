@@ -807,6 +807,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   metrics, small datasets, and single-class datasets.
 - Scope re-baselined because the original MM-060 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Branch GitHub Actions run #46914437248 passed on Python 3.12: compileall,
-  Ruff, and the full pytest suite (468 passed, 0 failures). PR and merge
-  verification pending.
+- GitHub Actions PR runs #46914721557 and #46914793362 passed on Python 3.12:
+  compileall, Ruff, and the full pytest suite (468 passed, 0 failures).
+- PR #51 was merged to main as 80fd3ac03cca97990f6c99ca852c7060bcebcae4 on
+  2026-12-02; issue #50 is closed.
