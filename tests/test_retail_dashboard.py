@@ -57,7 +57,7 @@ def _open_retail_page() -> AppTest:
     return app
 
 
-def test_retail_dashboard_renders_real_sales_kpis_and_daily_trend(
+def test_retail_dashboard_renders_real_sales_and_product_analytics(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -75,7 +75,52 @@ def test_retail_dashboard_renders_real_sales_kpis_and_daily_trend(
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
     assert metrics["Average Order Value"] == "27.50"
-    assert len(app.get("plotly_chart")) == 1
+    assert len(app.get("plotly_chart")) == 2
+
+    product_table = app.dataframe[0].value
+    assert product_table["stock_code"].tolist() == ["A", "B"]
+    assert product_table["gross_revenue"].tolist() == [50.0, 5.0]
+    assert product_table["units_sold"].tolist() == [5, 1]
+    assert product_table["invoice_count"].tolist() == [2, 1]
+    assert product_table["average_selling_price"].tolist() == [10.0, 5.0]
+
+
+def test_retail_dashboard_product_limit_controls_table_and_chart(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    transactions = pd.concat(
+        [
+            _transactions(),
+            pd.DataFrame(
+                {
+                    "invoice_no": ["10003"],
+                    "stock_code": ["C"],
+                    "description": ["Widget C"],
+                    "quantity": [1],
+                    "invoice_date": pd.to_datetime(["2026-01-03"]),
+                    "unit_price": [4.0],
+                    "customer_id": pd.Series([3], dtype="Int64"),
+                    "country": ["United Kingdom"],
+                }
+            ),
+        ],
+        ignore_index=True,
+    )
+    ingest_dataset(settings, _record("retail-002"), transactions)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_retail_page()
+    assert not app.exception
+    assert app.slider[0].max == 3
+    assert app.dataframe[0].value["stock_code"].tolist() == ["A", "B", "C"]
+
+    app.slider[0].set_value(1).run()
+
+    assert not app.exception
+    assert app.dataframe[0].value["stock_code"].tolist() == ["A"]
+    assert len(app.get("plotly_chart")) == 2
 
 
 def test_retail_dashboard_only_offers_registered_retail_datasets(
@@ -108,6 +153,27 @@ def test_retail_dashboard_shows_empty_state_without_retail_data(
     assert any("No Retail Datasets Registered" in item.value for item in app.markdown)
     assert not app.metric
     assert not app.get("plotly_chart")
+    assert not app.dataframe
+
+
+def test_retail_dashboard_shows_empty_state_for_empty_retail_dataset(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    empty_transactions = _transactions().iloc[0:0].copy()
+    ingest_dataset(settings, _record("retail-empty"), empty_transactions)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_retail_page()
+
+    assert not app.exception
+    assert any(
+        "Retail Dataset Contains No Transactions" in item.value
+        for item in app.markdown
+    )
+    assert not app.dataframe
+    assert not app.get("plotly_chart")
 
 
 def test_retail_dashboard_reports_invalid_prepared_transaction_schema(
@@ -127,3 +193,4 @@ def test_retail_dashboard_reports_invalid_prepared_transaction_schema(
     )
     assert not app.metric
     assert not app.get("plotly_chart")
+    assert not app.dataframe
