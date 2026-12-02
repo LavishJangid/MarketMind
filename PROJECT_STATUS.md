@@ -617,3 +617,20 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (375 passed, 0 skipped, 0 failures, 0 errors).
   PR #29 was merged to main as 267286e93e931581ac8ecb4d680bd902af396788 on
   2026-12-02; issue #28 is closed.
+
+### MM-051 — Retail Revenue Concentration and Pareto Analysis (re-baselined scope)
+
+- Added `marketmind.retail_concentration.calculate_product_revenue_concentration`
+  using the existing deterministic product-performance aggregation.
+- Reports product rank, gross revenue, revenue share, cumulative revenue share,
+  cumulative catalog share, and membership in the 80% revenue threshold group.
+  The first product that reaches or crosses the threshold is included.
+- Extended the retail dashboard with the number of products needed to reach
+  80% of revenue, their catalog share, a ranked detail table, and a cumulative
+  revenue Pareto chart with an 80% reference line.
+- Empty input has a stable typed result. Threshold validation, deterministic
+  ordering, and input immutability are covered. No currency conversion or new
+  dependencies are introduced.
+- Scope re-baselined because the original MM-051 requirement was not present
+  in the repository or accessible GitHub issue backlog.
+- Verification pending GitHub Actions.
