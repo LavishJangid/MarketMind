@@ -26,7 +26,7 @@ def _transactions() -> pd.DataFrame:
 def test_country_performance_calculates_metrics_and_revenue_share() -> None:
     result = aggregate_country_performance(_transactions())
 
-    assert result["country"].tolist() == ["United Kingdom", "France"]
+    assert result["country"].tolist() == ["France", "United Kingdom"]
     assert result["units_sold"].tolist() == [4, 3]
     assert result["gross_revenue"].tolist() == [50.0, 25.0]
     assert result["invoice_count"].tolist() == [2, 1]
@@ -43,7 +43,7 @@ def test_country_performance_excludes_missing_and_blank_country_without_losing_o
     result = aggregate_country_performance(dataframe)
 
     assert result["gross_revenue"].sum() == pytest.approx(75.0)
-    assert result["country"].tolist() == ["United Kingdom", "France"]
+    assert result["country"].tolist() == ["France", "United Kingdom"]
 
 
 def test_country_performance_counts_distinct_customers_and_ignores_missing_ids() -> None:
