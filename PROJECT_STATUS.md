@@ -528,7 +528,10 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   rendering, retail-only dataset selection, empty state, and invalid schemas.
 - Scope re-baselined because the original MM-046 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46902370125 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (372 passed, 0 skipped, 0 failures, 0 errors).
+  PR #25 was merged to main as 33c867131b9d5a83e7ca8cde3cfb151fbb8c06a6 on
+  2026-12-02; issue #24 is closed.
 
 
 
