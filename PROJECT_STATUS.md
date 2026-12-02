@@ -729,4 +729,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   boundaries, target validation, empty data, determinism, and immutability.
 - Scope re-baselined because the original MM-056 requirement was not present
   in the repository or accessible GitHub issue backlog.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46909641890 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (437 passed, 0 failures).
+  PR #41 was merged to main as 543f053947040330ef3900c428729000886f38ea on
+  2026-12-02; issue #40 is closed.
