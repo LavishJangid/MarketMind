@@ -36,7 +36,7 @@ def test_invoice_performance_aggregates_distinct_orders_and_basket_sizes() -> No
     assert result["product_count"].tolist() == [2, 1, 1]
     assert result["line_count"].tolist() == [2, 1, 1]
     assert result["invoice_date"].tolist() == list(
-        pd.to_datetime(["2024-01-01 10:00", "2024-01-02", "2024-01-03"])
+        pd.to_datetime(["2024-01-01 10:00", "2024-01-02 00:00", "2024-01-03 00:00"])
     )
 
 
