@@ -751,3 +751,19 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (449 passed, 0 failures).
   PR #43 was merged to main as 8571929dc1d0654812c95bfa0ae2de968e9aa4a6 on
   2026-12-02; issue #42 is closed.
+
+### MM-058 — Bank Campaign Contact Frequency Analysis (re-baselined scope)
+
+- Added `marketmind.banking_frequency.aggregate_conversion_by_campaign_contacts`
+  to aggregate campaign rows, subscriptions, conversion rate, and average call
+  duration by exact current-campaign contact count.
+- Contact-count groups are sorted numerically and no arbitrary bins or
+  unobserved contact-count groups are generated.
+- Extended the Banking & Marketing dashboard with a contact-frequency detail
+  table and Plotly conversion trend. The UI explicitly notes that observed
+  differences are descriptive and do not establish a causal call effect.
+- Added unit and AppTest coverage for exact grouping, ordering, empty data,
+  and dashboard rendering.
+- Scope re-baselined because the original MM-058 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
