@@ -195,7 +195,7 @@ def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
     assert not app.exception
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
     assert len(app.get("plotly_chart")) == 5
-    assert len(app.dataframe) == 3
+    assert len(app.dataframe) == 4
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
     assert {metric.label for metric in app.metric} >= {"Gross Revenue", "Products"}
 
@@ -215,7 +215,7 @@ def test_retail_dashboard_handles_datasets_without_identified_customers(
     assert not app.exception
     assert any("No Identified Customers" in item.value for item in app.markdown)
     assert len(app.get("plotly_chart")) == 5
-    assert len(app.dataframe) == 3
+    assert len(app.dataframe) == 4
     assert any("No Customer Cohort Data" in item.value for item in app.markdown)
 
 
