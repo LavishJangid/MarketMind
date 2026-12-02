@@ -670,4 +670,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   invoice counts, missing weekdays, empty data, and dashboard compatibility.
 - Scope re-baselined because the original MM-053 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46906575047 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (399 passed, 0 failures).
+  PR #35 was merged to main as 94941f6b9068245b1ead6dd6914a5dc4943afd21 on
+  2026-12-02; issue #34 is closed.
