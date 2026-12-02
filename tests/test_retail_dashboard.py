@@ -75,7 +75,8 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
     assert metrics["Average Order Value"] == "27.50"
-    assert len(app.get("plotly_chart")) == 2
+    assert len(app.get("plotly_chart")) == 3
+    assert {metric.label: metric.value for metric in app.metric}["Identified Customers"] == "2"
 
     product_table = app.dataframe[0].value
     assert product_table["stock_code"].tolist() == ["A", "B"]
@@ -83,6 +84,12 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert product_table["units_sold"].tolist() == [5, 1]
     assert product_table["invoice_count"].tolist() == [2, 1]
     assert product_table["average_selling_price"].tolist() == [10.0, 5.0]
+
+    customer_table = app.dataframe[1].value
+    assert customer_table["customer_id"].tolist() == [2, 1]
+    assert customer_table["recency_days"].tolist() == [0, 1]
+    assert customer_table["frequency"].tolist() == [1, 1]
+    assert customer_table["monetary_value"].tolist() == [30.0, 25.0]
 
 
 def test_retail_dashboard_product_limit_controls_table_and_chart(
@@ -120,7 +127,64 @@ def test_retail_dashboard_product_limit_controls_table_and_chart(
 
     assert not app.exception
     assert app.dataframe[0].value["stock_code"].tolist() == ["A"]
+    assert len(app.get("plotly_chart")) == 3
+
+
+def test_retail_dashboard_customer_limit_controls_rfm_table(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    ingest_dataset(settings, _record("retail-rfm"), _transactions())
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_retail_page()
+
+    assert not app.exception
+    assert app.slider[1].max == 2
+    assert app.dataframe[1].value["customer_id"].tolist() == [2, 1]
+
+    app.slider[1].set_value(1).run()
+
+    assert not app.exception
+    assert app.dataframe[1].value["customer_id"].tolist() == [2]
+    assert len(app.get("plotly_chart")) == 3
+
+
+def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    transactions = _transactions().drop(columns="customer_id")
+    ingest_dataset(settings, _record("retail-no-customer-ids"), transactions)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_retail_page()
+
+    assert not app.exception
+    assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
     assert len(app.get("plotly_chart")) == 2
+    assert len(app.dataframe) == 1
+    assert {metric.label for metric in app.metric} >= {"Gross Revenue", "Products"}
+
+
+def test_retail_dashboard_handles_datasets_without_identified_customers(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    transactions = _transactions()
+    transactions["customer_id"] = pd.Series([pd.NA] * len(transactions), dtype="Int64")
+    ingest_dataset(settings, _record("retail-anonymous"), transactions)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_retail_page()
+
+    assert not app.exception
+    assert any("No Identified Customers" in item.value for item in app.markdown)
+    assert len(app.get("plotly_chart")) == 2
+    assert len(app.dataframe) == 1
 
 
 def test_retail_dashboard_only_offers_registered_retail_datasets(
