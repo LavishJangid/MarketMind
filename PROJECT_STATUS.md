@@ -784,4 +784,7 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   reproducibility, feature leakage exclusion, metrics, and immutability.
 - Scope re-baselined because the original MM-059 requirement was not present
   in the repository or accessible GitHub issue backlog. No new dependencies.
-- Verification pending GitHub Actions.
+- GitHub Actions run #46913288887 passed on Python 3.12 after merge: compileall,
+  Ruff, and the full pytest suite (466 passed, 0 failures).
+  PR #47 was merged to main as 620d1b3d970cd56e977d62d9d67e9e3431f5f9f0 on
+  2026-12-02; issue #46 is closed.
