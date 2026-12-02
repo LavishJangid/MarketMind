@@ -52,6 +52,36 @@ def _raw_bank_data() -> pd.DataFrame:
     )
 
 
+def _model_raw_bank_data(rows: int = 60) -> pd.DataFrame:
+    jobs = ["admin.", "technician", "management", "blue-collar"]
+    marital = ["married", "single", "divorced"]
+    education = ["primary", "secondary", "tertiary"]
+    contacts = ["cellular", "telephone", "unknown"]
+    months = ["jan", "may", "sep", "nov"]
+    outcomes = ["unknown", "failure", "success", "other"]
+    return pd.DataFrame(
+        {
+            "age": [20 + index % 50 for index in range(rows)],
+            "job": [jobs[index % len(jobs)] for index in range(rows)],
+            "marital": [marital[index % len(marital)] for index in range(rows)],
+            "education": [education[index % len(education)] for index in range(rows)],
+            "default": ["no" if index % 5 else "yes" for index in range(rows)],
+            "balance": [index * 10 - 100 for index in range(rows)],
+            "housing": ["yes" if index % 3 else "no" for index in range(rows)],
+            "loan": ["yes" if index % 4 else "no" for index in range(rows)],
+            "contact": [contacts[index % len(contacts)] for index in range(rows)],
+            "day": [index % 28 + 1 for index in range(rows)],
+            "month": [months[index % len(months)] for index in range(rows)],
+            "duration": [30 + index * 3 for index in range(rows)],
+            "campaign": [index % 4 + 1 for index in range(rows)],
+            "pdays": [-1 if index % 2 else index for index in range(rows)],
+            "previous": [index % 3 for index in range(rows)],
+            "poutcome": [outcomes[index % len(outcomes)] for index in range(rows)],
+            "y": ["yes" if index % 2 == 0 else "no" for index in range(rows)],
+        }
+    )
+
+
 def _open_banking_page() -> AppTest:
     app = AppTest.from_file(APP_PATH).run()
     app.sidebar.radio(key="marketmind_navigation_page").set_value(
