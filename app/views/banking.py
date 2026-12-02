@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 from sklearn.metrics import precision_recall_curve, roc_curve
@@ -18,11 +19,11 @@ from app.ui.components import (
 )
 from app.ui.theme import plotly_layout_defaults
 from marketmind.banking_frequency import aggregate_conversion_by_campaign_contacts
-from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.banking_metrics import (
     aggregate_campaign_by_segment,
     summarize_bank_campaign,
 )
+from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
@@ -34,8 +35,6 @@ _SEGMENT_OPTIONS = ("job", "marital", "education", "contact", "month", "poutcome
 
 def _format_dataset_label(record: DatasetRecord) -> str:
     return f"{record.metadata.name} · {record.metadata.dataset_id}"
-
-
 
 
 def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
