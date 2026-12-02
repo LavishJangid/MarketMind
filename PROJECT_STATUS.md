@@ -695,3 +695,19 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   Ruff, and the full pytest suite (405 passed, 0 failures).
   PR #37 was merged to main as 24d04b814bd7fda37f88a44853565071742cd2e3 on
   2026-12-02; issue #36 is closed.
+
+### MM-055 — Retail Customer Revenue Concentration (re-baselined scope)
+
+- Added `marketmind.retail_customer_concentration.calculate_customer_revenue_concentration`
+  to rank identified customers by monetary value and calculate revenue share,
+  cumulative revenue share, cumulative customer share, and top-group membership.
+- The default top group is 10% of identified customers, using ceiling semantics
+  so at least one customer is included when the dataset has identified buyers.
+  Ties are resolved by customer ID ascending after revenue descending.
+- Extended the retail dashboard with top-10%-customer revenue share, group
+  count, a ranked detail table, and a cumulative customer-revenue chart.
+- Missing/invalid customer IDs are excluded. Added tests for configurable
+  fractions, stable empty output, deterministic ordering, and immutability.
+- Scope re-baselined because the original MM-055 requirement was not present
+  in the repository or accessible GitHub issue backlog. No new dependencies.
+- Verification pending GitHub Actions.
