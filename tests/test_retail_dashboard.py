@@ -213,7 +213,10 @@ def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
     assert len(app.get("plotly_chart")) == 5
     assert len(app.dataframe) == 4
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
-    assert any("Repeat-purchase metrics require customer identifiers" in item.value for item in app.markdown)
+    assert any(
+        "Repeat-purchase metrics require customer identifiers" in item.value
+        for item in app.markdown
+    )
     assert {metric.label for metric in app.metric} >= {"Gross Revenue", "Products"}
 
 
