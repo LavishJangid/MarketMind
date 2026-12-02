@@ -32,6 +32,7 @@ from marketmind.retail_orders import (
     summarize_order_economics,
 )
 from marketmind.retail_products import aggregate_product_performance
+from marketmind.retail_weekdays import aggregate_weekday_sales
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,7 @@ def render_retail_dashboard(settings: Settings) -> None:
         revenue_concentration = calculate_product_revenue_concentration(transactions)
         invoice_performance = aggregate_invoice_performance(transactions)
         order_summary = summarize_order_economics(transactions)
+        weekday_sales = aggregate_weekday_sales(transactions)
     except Exception as exc:
         logger.exception("Unable to build retail analytics for dataset %s", selected_id)
         render_error_state(
@@ -527,3 +529,56 @@ def render_retail_dashboard(settings: Settings) -> None:
             **plotly_layout_defaults("Order Value Distribution")
         )
         st.plotly_chart(order_value_figure, use_container_width=True)
+
+    st.subheader("Sales by Day of Week")
+    if weekday_sales.empty:
+        render_empty_state(
+            title="No Weekday Sales Available",
+            message="No observed weekday sales are available for this dataset.",
+        )
+    else:
+        st.dataframe(
+            weekday_sales,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "weekday_number": st.column_config.NumberColumn(
+                    "Weekday Number (Monday = 0)", format="%d"
+                ),
+                "weekday_name": st.column_config.TextColumn("Weekday"),
+                "gross_revenue": st.column_config.NumberColumn(
+                    "Gross Revenue", format="%.2f"
+                ),
+                "units_sold": st.column_config.NumberColumn("Units Sold", format="%d"),
+                "invoice_count": st.column_config.NumberColumn(
+                    "Distinct Invoices", format="%d"
+                ),
+                "average_order_value": st.column_config.NumberColumn(
+                    "Average Order Value", format="%.2f"
+                ),
+            },
+        )
+        weekday_figure = px.bar(
+            weekday_sales,
+            x="weekday_name",
+            y="gross_revenue",
+            category_orders={
+                "weekday_name": [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday",
+                ]
+            },
+            labels={
+                "weekday_name": "Weekday",
+                "gross_revenue": "Gross Revenue",
+            },
+        )
+        weekday_figure.update_layout(
+            **plotly_layout_defaults("Gross Revenue by Weekday")
+        )
+        st.plotly_chart(weekday_figure, use_container_width=True)
