@@ -181,6 +181,75 @@ def test_banking_dashboard_shows_empty_state_for_empty_registered_dataset(
     assert not app.get("plotly_chart")
 
 
+def test_banking_dashboard_trains_baseline_on_demand_and_persists_result(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    prepared = prepare_bank_marketing(_model_raw_bank_data())
+    ingest_dataset(settings, _record("bank-model"), prepared)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    assert not any(metric.label == "Model Accuracy" for metric in app.metric)
+    assert "marketmind_banking_baseline_bank-model" not in app.session_state
+
+    app.button[0].click().run()
+
+    assert not app.exception
+    metrics = {metric.label: metric.value for metric in app.metric}
+    assert metrics["Model Accuracy"].endswith("%")
+    assert metrics["Model Precision"].endswith("%")
+    assert metrics["Model Recall"].endswith("%")
+    assert metrics["Model F1"].endswith("%")
+    assert metrics["Model ROC-AUC"]
+    assert metrics["Model Avg Precision"]
+    assert "marketmind_banking_baseline_bank-model" in app.session_state
+    assert any(
+        "Excluded post-contact feature(s): duration" in item.value
+        for item in app.caption
+    )
+
+    confusion = app.dataframe[2].value
+    assert confusion.index.tolist() == [
+        "Actual: Not Subscribed",
+        "Actual: Subscribed",
+    ]
+    assert confusion.columns.tolist() == [
+        "Predicted: Not Subscribed",
+        "Predicted: Subscribed",
+    ]
+    assert int(confusion.to_numpy().sum()) == 12
+
+    app.selectbox[1].set_value("month").run()
+
+    assert not app.exception
+    assert any(metric.label == "Model Accuracy" for metric in app.metric)
+    assert "marketmind_banking_baseline_bank-model" in app.session_state
+
+
+def test_banking_dashboard_reports_insufficient_data_when_training_requested(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    prepared = prepare_bank_marketing(_raw_bank_data())
+    ingest_dataset(settings, _record("bank-small"), prepared)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+    app.button[0].click().run()
+
+    assert not app.exception
+    assert any(
+        "Bank Marketing Baseline Could Not Be Trained" in item.value
+        for item in app.error
+    )
+    assert not any(metric.label == "Model Accuracy" for metric in app.metric)
+
+
 def test_banking_dashboard_reports_invalid_prepared_dataset(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
