@@ -49,6 +49,22 @@ def _transactions() -> pd.DataFrame:
     )
 
 
+def _repeat_transactions() -> pd.DataFrame:
+    additional = pd.DataFrame(
+        {
+            "invoice_no": ["10003", "10004"],
+            "stock_code": ["A", "C"],
+            "description": ["Widget A", "Widget C"],
+            "quantity": [1, 2],
+            "invoice_date": pd.to_datetime(["2026-01-03", "2026-01-04"]),
+            "unit_price": [10.0, 10.0],
+            "customer_id": pd.Series([1, 3], dtype="Int64"),
+            "country": ["United Kingdom", "United Kingdom"],
+        }
+    )
+    return pd.concat([_transactions(), additional], ignore_index=True)
+
+
 def _open_retail_page() -> AppTest:
     app = AppTest.from_file(APP_PATH).run()
     app.sidebar.radio(key="marketmind_navigation_page").set_value(
@@ -75,7 +91,7 @@ def test_retail_dashboard_renders_real_sales_and_product_analytics(
     assert metrics["Invoices"] == "2"
     assert metrics["Products"] == "2"
     assert metrics["Average Order Value"] == "27.50"
-    assert len(app.get("plotly_chart")) == 7
+    assert len(app.get("plotly_chart")) == 8
     assert {metric.label: metric.value for metric in app.metric}["Identified Customers"] == "2"
 
     product_table = app.dataframe[0].value
@@ -157,7 +173,7 @@ def test_retail_dashboard_product_limit_controls_table_and_chart(
 
     assert not app.exception
     assert app.dataframe[0].value["stock_code"].tolist() == ["A"]
-    assert len(app.get("plotly_chart")) == 7
+    assert len(app.get("plotly_chart")) == 8
 
 
 def test_retail_dashboard_customer_limit_controls_rfm_table(
@@ -178,7 +194,7 @@ def test_retail_dashboard_customer_limit_controls_rfm_table(
 
     assert not app.exception
     assert app.dataframe[1].value["customer_id"].tolist() == [2]
-    assert len(app.get("plotly_chart")) == 7
+    assert len(app.get("plotly_chart")) == 8
 
 
 def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
@@ -197,6 +213,10 @@ def test_retail_dashboard_keeps_sales_views_when_customer_ids_are_missing(
     assert len(app.get("plotly_chart")) == 5
     assert len(app.dataframe) == 4
     assert any("Customer IDs Unavailable" in item.value for item in app.markdown)
+    assert any(
+        "Repeat-purchase metrics require customer identifiers" in item.value
+        for item in app.markdown
+    )
     assert {metric.label for metric in app.metric} >= {"Gross Revenue", "Products"}
 
 
@@ -217,6 +237,29 @@ def test_retail_dashboard_handles_datasets_without_identified_customers(
     assert len(app.get("plotly_chart")) == 5
     assert len(app.dataframe) == 4
     assert any("No Customer Cohort Data" in item.value for item in app.markdown)
+    assert any("No Identified Customers for Repeat Analysis" in item.value for item in app.markdown)
+
+
+def test_retail_dashboard_renders_repeat_purchase_metrics_and_distribution(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    ingest_dataset(settings, _record("retail-repeat"), _repeat_transactions())
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_retail_page()
+
+    assert not app.exception
+    metrics = {metric.label: metric.value for metric in app.metric}
+    assert metrics["Repeat Customers"] == "1"
+    assert metrics["Repeat Customer Rate"] == "33.3%"
+    assert metrics["Avg Invoices per Customer"] == "1.33"
+    assert metrics["Repeat Revenue Share"] == "41.2%"
+    frequency_table = app.dataframe[6].value
+    assert frequency_table["invoice_frequency"].tolist() == [1, 2]
+    assert frequency_table["customer_count"].tolist() == [2, 1]
+    assert len(app.get("plotly_chart")) == 8
 
 
 def test_retail_dashboard_only_offers_registered_retail_datasets(
