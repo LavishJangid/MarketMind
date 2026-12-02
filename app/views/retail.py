@@ -21,6 +21,7 @@ from marketmind.ingestion import load_dataset
 from marketmind.registry import DatasetRecord, load_registry
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
 from marketmind.retail_products import aggregate_product_performance
+from marketmind.retail_customers import calculate_customer_rfm
 
 logger = logging.getLogger(__name__)
 
@@ -196,3 +197,96 @@ def render_retail_dashboard(settings: Settings) -> None:
         **plotly_layout_defaults("Top Products by Gross Revenue")
     )
     st.plotly_chart(product_figure, use_container_width=True)
+
+    st.subheader("Customer RFM Analysis")
+    if "customer_id" not in transactions.columns:
+        render_empty_state(
+            title="Customer IDs Unavailable",
+            message=(
+                "This dataset does not contain customer identifiers, so customer-level "
+                "RFM metrics cannot be calculated. Sales and product analytics remain available."
+            ),
+        )
+        return
+
+    try:
+        customer_rfm = calculate_customer_rfm(transactions)
+    except Exception as exc:
+        logger.exception("Unable to calculate customer RFM for dataset %s", selected_id)
+        render_error_state(
+            title="Customer RFM Analysis Unavailable",
+            message=str(exc),
+            detail="Check customer identifiers and transaction dates in the selected dataset.",
+        )
+        return
+
+    if customer_rfm.empty:
+        render_empty_state(
+            title="No Identified Customers",
+            message=(
+                "No valid customer identifiers are available in this dataset. "
+                "Customer-level metrics are omitted rather than inferred."
+            ),
+        )
+        return
+
+    analysis_date = transactions["invoice_date"].max().normalize()
+    st.caption(
+        "Raw RFM metrics; no quantile scores or segment labels are assigned. "
+        f"Reference date: {analysis_date.date()} (latest transaction date)."
+    )
+    st.metric("Identified Customers", f"{len(customer_rfm):,}")
+
+    ranked_customers = customer_rfm.sort_values(
+        ["monetary_value", "customer_id"],
+        ascending=[False, True],
+        kind="mergesort",
+    )
+    maximum_customers = min(50, len(ranked_customers))
+    customer_limit = st.slider(
+        "Top customers by monetary value",
+        min_value=1,
+        max_value=maximum_customers,
+        value=min(20, maximum_customers),
+        key="marketmind_retail_customer_limit",
+    )
+    top_customers = ranked_customers.head(customer_limit)
+    st.caption(
+        f"Showing the top {len(top_customers)} of {len(ranked_customers)} "
+        "identified customers by monetary value."
+    )
+    st.dataframe(
+        top_customers,
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "customer_id": st.column_config.NumberColumn("Customer ID", format="%d"),
+            "first_purchase_date": st.column_config.DateColumn("First Purchase"),
+            "last_purchase_date": st.column_config.DateColumn("Last Purchase"),
+            "recency_days": st.column_config.NumberColumn("Recency (Days)", format="%d"),
+            "frequency": st.column_config.NumberColumn("Frequency (Invoices)", format="%d"),
+            "monetary_value": st.column_config.NumberColumn(
+                "Monetary Value", format="%.2f"
+            ),
+        },
+    )
+
+    customer_figure = px.scatter(
+        customer_rfm,
+        x="frequency",
+        y="monetary_value",
+        color="recency_days",
+        hover_data=["customer_id", "first_purchase_date", "last_purchase_date"],
+        labels={
+            "frequency": "Frequency (Distinct Invoices)",
+            "monetary_value": "Monetary Value",
+            "recency_days": "Recency (Days)",
+            "customer_id": "Customer ID",
+            "first_purchase_date": "First Purchase",
+            "last_purchase_date": "Last Purchase",
+        },
+    )
+    customer_figure.update_layout(
+        **plotly_layout_defaults("Customer Frequency vs Monetary Value")
+    )
+    st.plotly_chart(customer_figure, use_container_width=True)
