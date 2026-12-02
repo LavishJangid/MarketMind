@@ -52,6 +52,11 @@ def _raw_bank_data() -> pd.DataFrame:
     )
 
 
+
+def _large_raw_bank_data() -> pd.DataFrame:
+    return pd.concat([_raw_bank_data()] * 15, ignore_index=True)
+
+
 def _open_banking_page() -> AppTest:
     app = AppTest.from_file(APP_PATH).run()
     app.sidebar.radio(key="marketmind_navigation_page").set_value(
@@ -94,6 +99,49 @@ def test_banking_dashboard_renders_registered_campaign_metrics_and_segments(
     assert frequency_table["contact_count"].tolist() == [2, 2]
     assert frequency_table["subscriptions"].tolist() == [1, 1]
     assert frequency_table["conversion_rate"].tolist() == [0.5, 0.5]
+    assert len(app.get("plotly_chart")) == 2
+    assert any("Model Evaluation Unavailable" in item.value for item in app.markdown)
+
+
+def test_banking_dashboard_renders_holdout_model_diagnostics(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    prepared = prepare_bank_marketing(_large_raw_bank_data())
+    ingest_dataset(settings, _record("bank-model"), prepared)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    assert any("Subscription Model Evaluation" in item.value for item in app.subheader)
+    metrics = {metric.label: metric.value for metric in app.metric}
+    assert metrics["Accuracy"]
+    assert metrics["Precision"]
+    assert metrics["Recall"]
+    assert metrics["F1 Score"]
+    assert metrics["ROC-AUC"]
+    assert metrics["Average Precision"]
+    assert len(app.get("plotly_chart")) == 5
+    assert any("duration feature is excluded" in item.value for item in app.caption)
+
+
+def test_banking_dashboard_keeps_campaign_analytics_when_model_has_one_class(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    raw = _large_raw_bank_data()
+    raw["y"] = "yes"
+    ingest_dataset(settings, _record("bank-one-class"), prepare_bank_marketing(raw))
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    assert any("Model Evaluation Unavailable" in item.value for item in app.markdown)
+    assert any(metric.label == "Contacts" for metric in app.metric)
     assert len(app.get("plotly_chart")) == 2
 
 
