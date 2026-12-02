@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from app.registry import normalize_industry_key
@@ -19,6 +20,10 @@ from app.ui.theme import plotly_layout_defaults
 from marketmind.config import Settings
 from marketmind.ingestion import load_dataset
 from marketmind.registry import DatasetRecord, load_registry
+from marketmind.retail_cohorts import (
+    build_cohort_retention_matrix,
+    calculate_customer_cohort_retention,
+)
 from marketmind.retail_customers import calculate_customer_rfm
 from marketmind.retail_metrics import aggregate_daily_sales, summarize_retail_sales
 from marketmind.retail_products import aggregate_product_performance
@@ -207,84 +212,188 @@ def render_retail_dashboard(settings: Settings) -> None:
                 "RFM metrics cannot be calculated. Sales and product analytics remain available."
             ),
         )
-        return
+    else:
+        try:
+            customer_rfm = calculate_customer_rfm(transactions)
+        except Exception as exc:
+            logger.exception(
+                "Unable to calculate customer RFM for dataset %s", selected_id
+            )
+            render_error_state(
+                title="Customer RFM Analysis Unavailable",
+                message=str(exc),
+                detail=(
+                    "Check customer identifiers and transaction dates in the selected dataset."
+                ),
+            )
+        else:
+            if customer_rfm.empty:
+                render_empty_state(
+                    title="No Identified Customers",
+                    message=(
+                        "No valid customer identifiers are available in this dataset. "
+                        "Customer-level metrics are omitted rather than inferred."
+                    ),
+                )
+            else:
+                analysis_date = transactions["invoice_date"].max().normalize()
+                st.caption(
+                    "Raw RFM metrics; no quantile scores or segment labels are assigned. "
+                    f"Reference date: {analysis_date.date()} (latest transaction date)."
+                )
+                st.metric("Identified Customers", f"{len(customer_rfm):,}")
 
-    try:
-        customer_rfm = calculate_customer_rfm(transactions)
-    except Exception as exc:
-        logger.exception("Unable to calculate customer RFM for dataset %s", selected_id)
-        render_error_state(
-            title="Customer RFM Analysis Unavailable",
-            message=str(exc),
-            detail="Check customer identifiers and transaction dates in the selected dataset.",
-        )
-        return
+                ranked_customers = customer_rfm.sort_values(
+                    ["monetary_value", "customer_id"],
+                    ascending=[False, True],
+                    kind="mergesort",
+                )
+                maximum_customers = min(50, len(ranked_customers))
+                customer_limit = st.slider(
+                    "Top customers by monetary value",
+                    min_value=1,
+                    max_value=maximum_customers,
+                    value=min(20, maximum_customers),
+                    key="marketmind_retail_customer_limit",
+                )
+                top_customers = ranked_customers.head(customer_limit)
+                st.caption(
+                    f"Showing the top {len(top_customers)} of {len(ranked_customers)} "
+                    "identified customers by monetary value."
+                )
+                st.dataframe(
+                    top_customers,
+                    hide_index=True,
+                    use_container_width=True,
+                    column_config={
+                        "customer_id": st.column_config.NumberColumn(
+                            "Customer ID", format="%d"
+                        ),
+                        "first_purchase_date": st.column_config.DateColumn(
+                            "First Purchase"
+                        ),
+                        "last_purchase_date": st.column_config.DateColumn(
+                            "Last Purchase"
+                        ),
+                        "recency_days": st.column_config.NumberColumn(
+                            "Recency (Days)", format="%d"
+                        ),
+                        "frequency": st.column_config.NumberColumn(
+                            "Frequency (Invoices)", format="%d"
+                        ),
+                        "monetary_value": st.column_config.NumberColumn(
+                            "Monetary Value", format="%.2f"
+                        ),
+                    },
+                )
 
-    if customer_rfm.empty:
+                customer_figure = px.scatter(
+                    customer_rfm,
+                    x="frequency",
+                    y="monetary_value",
+                    color="recency_days",
+                    hover_data=["customer_id"],
+                    labels={
+                        "frequency": "Frequency (Distinct Invoices)",
+                        "monetary_value": "Monetary Value",
+                        "recency_days": "Recency (Days)",
+                        "customer_id": "Customer ID",
+                    },
+                )
+                customer_figure.update_layout(
+                    **plotly_layout_defaults("Customer Frequency vs Monetary Value")
+                )
+                st.plotly_chart(customer_figure, use_container_width=True)
+
+    st.subheader("Customer Cohort Retention")
+    if "customer_id" not in transactions.columns:
         render_empty_state(
-            title="No Identified Customers",
+            title="Customer IDs Unavailable",
             message=(
-                "No valid customer identifiers are available in this dataset. "
-                "Customer-level metrics are omitted rather than inferred."
+                "Cohort retention requires customer identifiers. "
+                "Sales and product analytics remain available."
             ),
         )
-        return
+    else:
+        try:
+            cohort_data = calculate_customer_cohort_retention(transactions)
+            cohort_matrix = build_cohort_retention_matrix(transactions)
+        except Exception as exc:
+            logger.exception(
+                "Unable to calculate customer cohort retention for dataset %s",
+                selected_id,
+            )
+            render_error_state(
+                title="Customer Cohort Analysis Unavailable",
+                message=str(exc),
+                detail="Check customer identifiers and transaction dates in the selected dataset.",
+            )
+        else:
+            if cohort_data.empty or cohort_matrix.empty:
+                render_empty_state(
+                    title="No Customer Cohort Data",
+                    message=(
+                        "No valid customer identifiers are available for cohort analysis. "
+                        "Unobserved cohort ages are not treated as zero retention."
+                    ),
+                )
+            else:
+                cohort_count = int(cohort_data["cohort_month"].nunique())
+                st.metric("Customer Cohorts", f"{cohort_count:,}")
+                partial_months = cohort_data.loc[
+                    cohort_data["is_partial_month"], "activity_month"
+                ].drop_duplicates()
+                if not partial_months.empty:
+                    latest_partial = partial_months.max().strftime("%B %Y")
+                    st.warning(
+                        f"{latest_partial} is a partial observation month; "
+                        "latest-month retention may be understated."
+                    )
+                st.caption(
+                    "Rows are acquisition cohorts; columns are months since first purchase. "
+                    "Blank cells mean the cohort age has not yet been observed."
+                )
 
-    analysis_date = transactions["invoice_date"].max().normalize()
-    st.caption(
-        "Raw RFM metrics; no quantile scores or segment labels are assigned. "
-        f"Reference date: {analysis_date.date()} (latest transaction date)."
-    )
-    st.metric("Identified Customers", f"{len(customer_rfm):,}")
-
-    ranked_customers = customer_rfm.sort_values(
-        ["monetary_value", "customer_id"],
-        ascending=[False, True],
-        kind="mergesort",
-    )
-    maximum_customers = min(50, len(ranked_customers))
-    customer_limit = st.slider(
-        "Top customers by monetary value",
-        min_value=1,
-        max_value=maximum_customers,
-        value=min(20, maximum_customers),
-        key="marketmind_retail_customer_limit",
-    )
-    top_customers = ranked_customers.head(customer_limit)
-    st.caption(
-        f"Showing the top {len(top_customers)} of {len(ranked_customers)} "
-        "identified customers by monetary value."
-    )
-    st.dataframe(
-        top_customers,
-        hide_index=True,
-        use_container_width=True,
-        column_config={
-            "customer_id": st.column_config.NumberColumn("Customer ID", format="%d"),
-            "first_purchase_date": st.column_config.DateColumn("First Purchase"),
-            "last_purchase_date": st.column_config.DateColumn("Last Purchase"),
-            "recency_days": st.column_config.NumberColumn("Recency (Days)", format="%d"),
-            "frequency": st.column_config.NumberColumn("Frequency (Invoices)", format="%d"),
-            "monetary_value": st.column_config.NumberColumn(
-                "Monetary Value", format="%.2f"
-            ),
-        },
-    )
-
-    customer_figure = px.scatter(
-        customer_rfm,
-        x="frequency",
-        y="monetary_value",
-        color="recency_days",
-        hover_data=["customer_id"],
-        labels={
-            "frequency": "Frequency (Distinct Invoices)",
-            "monetary_value": "Monetary Value",
-            "recency_days": "Recency (Days)",
-            "customer_id": "Customer ID",
-        },
-    )
-    customer_figure.update_layout(
-        **plotly_layout_defaults("Customer Frequency vs Monetary Value")
-    )
-    st.plotly_chart(customer_figure, use_container_width=True)
+                cohort_figure = go.Figure(
+                    data=go.Heatmap(
+                        z=cohort_matrix.to_numpy(dtype=float),
+                        x=cohort_matrix.columns.tolist(),
+                        y=cohort_matrix.index.strftime("%Y-%m").tolist(),
+                        zmin=0,
+                        zmax=1,
+                        colorscale="Blues",
+                        colorbar={"title": "Retention"},
+                        hovertemplate=(
+                            "Cohort: %{y}<br>Months since first purchase: %{x}"
+                            "<br>Retention: %{z:.1%}<extra></extra>"
+                        ),
+                    )
+                )
+                cohort_figure.update_layout(
+                    **plotly_layout_defaults("Monthly Customer Cohort Retention")
+                )
+                st.plotly_chart(cohort_figure, use_container_width=True)
+                st.dataframe(
+                    cohort_data,
+                    hide_index=True,
+                    use_container_width=True,
+                    column_config={
+                        "cohort_month": st.column_config.DateColumn("Cohort Month"),
+                        "activity_month": st.column_config.DateColumn("Activity Month"),
+                        "cohort_index": st.column_config.NumberColumn(
+                            "Months Since First Purchase", format="%d"
+                        ),
+                        "cohort_size": st.column_config.NumberColumn(
+                            "Cohort Size", format="%d"
+                        ),
+                        "active_customers": st.column_config.NumberColumn(
+                            "Active Customers", format="%d"
+                        ),
+                        "retention_rate": st.column_config.NumberColumn(
+                            "Retention Rate", format="percent"
+                        ),
+                        "is_partial_month": st.column_config.CheckboxColumn(
+                            "Partial Month"
+                        ),
+                    },
+                )
