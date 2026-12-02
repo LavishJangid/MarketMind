@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 
@@ -21,6 +22,7 @@ from marketmind.banking_metrics import (
     aggregate_campaign_by_segment,
     summarize_bank_campaign,
 )
+from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.config import Settings
 from marketmind.ingestion import load_dataset
 from marketmind.registry import DatasetRecord, load_registry
@@ -230,3 +232,64 @@ def render_banking_dashboard(settings: Settings) -> None:
         )
         frequency_figure.update_yaxes(tickformat=".0%", range=[0, 1])
         st.plotly_chart(frequency_figure, use_container_width=True)
+
+    st.subheader("Logistic Regression Baseline Evaluation")
+    st.caption(
+        "Train a baseline on the selected registered dataset. Training runs only "
+        "when requested and the result is retained for this dataset in the current session."
+    )
+    model_result_key = f"marketmind_banking_baseline_{selected_id}"
+    if st.button(
+        "Train Logistic Regression Baseline",
+        key="marketmind_banking_train_baseline",
+    ):
+        try:
+            with st.spinner("Training stratified logistic-regression baseline..."):
+                model_result = train_bank_marketing_baseline(campaigns)
+        except Exception as exc:
+            logger.exception(
+                "Unable to train banking baseline for dataset %s", selected_id
+            )
+            st.session_state.pop(model_result_key, None)
+            render_error_state(
+                title="Bank Marketing Baseline Could Not Be Trained",
+                message=str(exc),
+                detail=(
+                    "Check that the selected dataset contains enough examples "
+                    "from both subscription classes for a stratified holdout."
+                ),
+            )
+        else:
+            st.session_state[model_result_key] = model_result
+
+    model_result = st.session_state.get(model_result_key)
+    if model_result is not None:
+        metrics = model_result.metrics
+        render_kpi_row(
+            [
+                KpiItem(label="Model Accuracy", value=f"{metrics.accuracy:.1%}"),
+                KpiItem(label="Model Precision", value=f"{metrics.precision:.1%}"),
+                KpiItem(label="Model Recall", value=f"{metrics.recall:.1%}"),
+                KpiItem(label="Model F1", value=f"{metrics.f1:.1%}"),
+                KpiItem(label="Model ROC-AUC", value=f"{metrics.roc_auc:.3f}"),
+                KpiItem(
+                    label="Model Avg Precision",
+                    value=f"{metrics.average_precision:.3f}",
+                ),
+            ]
+        )
+        st.caption(
+            f"Stratified holdout: {model_result.train_size:,} training rows and "
+            f"{model_result.test_size:,} test rows; random seed "
+            f"{model_result.random_state}. Excluded post-contact feature(s): "
+            f"{', '.join(model_result.excluded_features)}."
+        )
+        confusion = pd.DataFrame(
+            model_result.confusion_matrix,
+            index=["Actual: Not Subscribed", "Actual: Subscribed"],
+            columns=["Predicted: Not Subscribed", "Predicted: Subscribed"],
+        )
+        st.dataframe(
+            confusion,
+            use_container_width=True,
+        )
