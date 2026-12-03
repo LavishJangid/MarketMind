@@ -60,7 +60,9 @@ def aggregate_by_previous_contact_outcome(dataframe: pd.DataFrame) -> pd.DataFra
     for column in ("previous", "pdays"):
         series = dataframe[column]
         if not is_numeric_dtype(series.dtype) or series.isna().any():
-            raise DataContractError(f"Bank Marketing history column {column!r} must be numeric and non-null")
+            raise DataContractError(
+                f"Bank Marketing history column {column!r} must be numeric and non-null"
+            )
         if not series.map(lambda value: isfinite(float(value))).all():
             raise DataContractError(f"Bank Marketing history column {column!r} must be finite")
         if series.mod(1).ne(0).any():
