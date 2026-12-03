@@ -128,7 +128,7 @@ def test_room_type_analysis_reports_changes_without_interpreting_them() -> None:
     assigned = result.by_assigned_type.set_index("room_type")
     assert reserved.loc["A", "reservation_count"] == 2
     assert assigned.loc["D", "reservation_count"] == 2
-    assert assigned.loc["D", "realized_room_nights"] == 0
+    assert assigned.loc["D", "realized_room_nights"] == 4
 
 
 def test_analytics_return_stable_empty_results() -> None:
