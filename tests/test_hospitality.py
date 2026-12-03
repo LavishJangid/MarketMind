@@ -95,6 +95,7 @@ def test_prepare_hospitality_bookings_rejects_impossible_values(
     message: str,
 ) -> None:
     dataframe = _source()
+    dataframe[column] = dataframe[column].astype("object")
     dataframe.loc[0, column] = value
     if column == "Arrival Date Day Of Month" and value == 30:
         dataframe.loc[0, "Arrival Date Month"] = "February"
