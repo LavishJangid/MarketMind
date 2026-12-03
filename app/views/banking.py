@@ -26,6 +26,10 @@ from marketmind.banking_metrics import (
     summarize_bank_campaign,
 )
 from marketmind.banking_model import train_bank_marketing_baseline
+from marketmind.banking_segments import (
+    aggregate_by_age_band,
+    aggregate_by_balance_band,
+)
 from marketmind.banking_threshold import evaluate_classification_threshold
 from marketmind.banking_timing import (
     aggregate_campaign_by_day,
@@ -548,5 +552,49 @@ def render_banking_dashboard(settings: Settings) -> None:
             )
             day_figure.update_yaxes(tickformat=".0%", range=[0, 1])
             st.plotly_chart(day_figure, use_container_width=True)
+
+    st.subheader("Age and Account-Balance Segments")
+    try:
+        age_segments = aggregate_by_age_band(campaigns)
+        balance_segments = aggregate_by_balance_band(campaigns)
+    except Exception as exc:
+        logger.exception("Unable to aggregate age and balance segments")
+        render_error_state(
+            title="Age and Balance Segmentation Unavailable",
+            message=str(exc),
+        )
+    else:
+        st.markdown("**Campaign Conversion by Age Band**")
+        st.dataframe(age_segments, hide_index=True, use_container_width=True)
+        age_figure = px.bar(
+            age_segments,
+            x="age_band",
+            y="conversion_rate",
+            labels={"age_band": "Age Band", "conversion_rate": "Conversion Rate"},
+            hover_data=["contact_count", "subscriptions"],
+        )
+        age_figure.update_layout(
+            **plotly_layout_defaults("Campaign Conversion by Age Band")
+        )
+        age_figure.update_yaxes(tickformat=".0%", range=[0, 1])
+        st.plotly_chart(age_figure, use_container_width=True)
+
+        st.markdown("**Campaign Conversion by Account-Balance Band**")
+        st.dataframe(balance_segments, hide_index=True, use_container_width=True)
+        balance_figure = px.bar(
+            balance_segments,
+            x="balance_band",
+            y="conversion_rate",
+            labels={
+                "balance_band": "Account-Balance Band",
+                "conversion_rate": "Conversion Rate",
+            },
+            hover_data=["contact_count", "subscriptions"],
+        )
+        balance_figure.update_layout(
+            **plotly_layout_defaults("Campaign Conversion by Account-Balance Band")
+        )
+        balance_figure.update_yaxes(tickformat=".0%", range=[0, 1])
+        st.plotly_chart(balance_figure, use_container_width=True)
 
     _render_model_evaluation(campaigns)
