@@ -53,6 +53,17 @@ class BankMarketingModelMetrics:
 
 
 @dataclass(frozen=True, slots=True)
+class BankMarketingFeatureEffect:
+    """One fitted logistic-regression coefficient, ranked by absolute magnitude."""
+
+    rank: int
+    feature: str
+    coefficient: float
+    absolute_coefficient: float
+    direction: str
+
+
+@dataclass(frozen=True, slots=True)
 class BankMarketingBaselineResult:
     """Fitted baseline pipeline and immutable holdout evaluation details."""
 
@@ -66,7 +77,36 @@ class BankMarketingBaselineResult:
     holdout_positive_rate: float
     feature_columns: tuple[str, ...]
     excluded_features: tuple[str, ...]
+    feature_effects: tuple[BankMarketingFeatureEffect, ...]
     random_state: int
+
+
+def _extract_feature_effects(pipeline: Pipeline) -> tuple[BankMarketingFeatureEffect, ...]:
+    """Extract standardized numeric and one-hot categorical coefficients."""
+    preprocessor = pipeline.named_steps["preprocessor"]
+    classifier = pipeline.named_steps["classifier"]
+    names = preprocessor.get_feature_names_out()
+    coefficients = classifier.coef_[0]
+    if len(names) != len(coefficients):
+        raise DataContractError("Fitted model feature names do not match coefficient count")
+
+    normalized = [
+        (str(name).replace("numeric__", "").replace("categorical__", ""), float(value))
+        for name, value in zip(names, coefficients, strict=True)
+    ]
+    normalized.sort(key=lambda item: (-abs(item[1]), item[0]))
+    return tuple(
+        BankMarketingFeatureEffect(
+            rank=index,
+            feature=name,
+            coefficient=coefficient,
+            absolute_coefficient=abs(coefficient),
+            direction=(
+                "positive" if coefficient > 0 else "negative" if coefficient < 0 else "neutral"
+            ),
+        )
+        for index, (name, coefficient) in enumerate(normalized, start=1)
+    )
 
 
 def train_bank_marketing_baseline(
@@ -76,9 +116,9 @@ def train_bank_marketing_baseline(
 ) -> BankMarketingBaselineResult:
     """Fit a stratified logistic-regression baseline without post-call leakage.
 
-    ``duration`` is deliberately excluded because it is only known after a
-    campaign contact and would leak post-contact information into a model
-    intended to score customers before the call.
+    The duration feature is deliberately excluded because it is only known
+    after a campaign contact and would leak post-contact information into a
+    model intended to score customers before the call.
     """
     _validate_prepared_bank_data(dataframe)
     if (
@@ -160,5 +200,6 @@ def train_bank_marketing_baseline(
         holdout_positive_rate=float(y_test.mean()),
         feature_columns=tuple(feature_columns),
         excluded_features=_EXCLUDED_FEATURES,
+        feature_effects=_extract_feature_effects(pipeline),
         random_state=random_state,
     )

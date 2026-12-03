@@ -123,7 +123,7 @@ def test_banking_dashboard_renders_holdout_model_diagnostics(
     assert metrics["F1 Score"]
     assert metrics["ROC-AUC"]
     assert metrics["Average Precision"]
-    assert len(app.get("plotly_chart")) == 5
+    assert len(app.get("plotly_chart")) == 6
     assert any("duration feature is excluded" in item.value for item in app.caption)
 
 
@@ -215,3 +215,23 @@ def test_banking_dashboard_reports_invalid_prepared_dataset(
     assert not app.metric
     assert not app.dataframe
     assert not app.get("plotly_chart")
+
+
+def test_banking_dashboard_renders_model_feature_effects(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    ingest_dataset(
+        settings,
+        _record("bank-effects"),
+        prepare_bank_marketing(_large_raw_bank_data()),
+    )
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    assert any("Model Feature Effects" in item.value for item in app.subheader)
+    assert any("Feature" in frame.value.columns for frame in app.dataframe)
+    assert len(app.get("plotly_chart")) == 6

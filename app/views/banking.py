@@ -125,6 +125,46 @@ def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
     confusion_figure.update_layout(**plotly_layout_defaults("Confusion Matrix"))
     st.plotly_chart(confusion_figure, use_container_width=True)
 
+    st.subheader("Model Feature Effects")
+    st.caption(
+        "Ranked by absolute fitted logistic-regression coefficient. Numeric inputs are "
+        "standardized; categorical values are one-hot encoded. These associations are "
+        "not causal effects and are calculated from the training partition only."
+    )
+    feature_count = len(evaluation.feature_effects)
+    top_n = st.slider(
+        "Features to display",
+        min_value=1,
+        max_value=feature_count,
+        value=min(15, feature_count),
+        key="marketmind_banking_feature_top_n",
+    )
+    effects = pd.DataFrame(
+        [
+            {
+                "Rank": item.rank,
+                "Feature": item.feature,
+                "Coefficient": item.coefficient,
+                "Absolute coefficient": item.absolute_coefficient,
+                "Direction": item.direction,
+            }
+            for item in evaluation.feature_effects[:top_n]
+        ]
+    )
+    st.dataframe(effects, hide_index=True, use_container_width=True)
+    importance_figure = px.bar(
+        effects.sort_values("Absolute coefficient", ascending=True),
+        x="Coefficient",
+        y="Feature",
+        orientation="h",
+        color="Direction",
+        labels={"Coefficient": "Logistic-regression coefficient"},
+    )
+    importance_figure.update_layout(
+        **plotly_layout_defaults("Largest Fitted Model Coefficients")
+    )
+    st.plotly_chart(importance_figure, use_container_width=True)
+
 
 def render_banking_dashboard(settings: Settings) -> None:
     """Render registered Bank Marketing campaign analytics."""
