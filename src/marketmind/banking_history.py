@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import pandas as pd
+from math import isfinite
+from pandas.api.types import is_numeric_dtype
 
 from marketmind.banking_metrics import _validate_prepared_bank_data
+from marketmind.errors import DataContractError
 
 _HISTORY_COLUMNS = (
     "previous_contact_status",
@@ -47,6 +50,22 @@ def aggregate_by_previous_contact_outcome(dataframe: pd.DataFrame) -> pd.DataFra
     an inconsistent-history group instead of being silently reassigned.
     """
     _validate_prepared_bank_data(dataframe)
+    missing = [column for column in ("previous", "pdays") if column not in dataframe.columns]
+    if missing:
+        raise DataContractError(
+            "Prepared Bank Marketing DataFrame is missing history columns: "
+            + ", ".join(missing)
+        )
+    for column in ("previous", "pdays"):
+        series = dataframe[column]
+        if not is_numeric_dtype(series.dtype) or series.isna().any():
+            raise DataContractError(f"Bank Marketing history column {column!r} must be numeric and non-null")
+        if not series.map(lambda value: isfinite(float(value))).all():
+            raise DataContractError(f"Bank Marketing history column {column!r} must be finite")
+        if series.mod(1).ne(0).any():
+            raise DataContractError(f"Bank Marketing history column {column!r} must be integral")
+    if dataframe["previous"].lt(0).any() or dataframe["pdays"].lt(-1).any():
+        raise DataContractError("Bank Marketing history values are outside their allowed range")
     if dataframe.empty:
         return pd.DataFrame(
             {
