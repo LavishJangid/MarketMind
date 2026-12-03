@@ -18,6 +18,7 @@ from app.ui.components import (
     render_page_header,
 )
 from app.ui.theme import plotly_layout_defaults
+from marketmind.banking_calibration import evaluate_probability_calibration
 from marketmind.banking_frequency import aggregate_conversion_by_campaign_contacts
 from marketmind.banking_metrics import (
     aggregate_campaign_by_segment,
@@ -25,7 +26,6 @@ from marketmind.banking_metrics import (
 )
 from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.banking_threshold import evaluate_classification_threshold
-from marketmind.banking_calibration import evaluate_probability_calibration
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
