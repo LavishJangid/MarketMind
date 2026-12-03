@@ -1071,3 +1071,17 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Added dashboard disclosure and unit/AppTest coverage for both available and
   unavailable baseline states.
 
+
+### MM-080 — Cross-Industry Dataset Catalog
+
+- Added a read-only catalog API covering all registered industries, with dataset
+  identity, creation metadata, schema availability, Parquet row count/storage
+  size, validation state, and per-dataset diagnostic details.
+- Reused the existing registry, dataset inspection, and validation-report APIs.
+  Storage/validation failures are isolated per record so one broken dataset does
+  not hide other entries.
+- Added a Dataset Catalog navigation page with industry and validation-state
+  filters, plus explicit empty/error states and no sample records.
+- Added API and Streamlit AppTest coverage for valid, missing, and filtered
+  cross-industry datasets.
+
