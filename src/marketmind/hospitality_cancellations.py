@@ -48,7 +48,7 @@ def aggregate_cancellation_behavior(
     )
     results: list[pd.DataFrame] = []
     for dimension in ("lead_time_band", *_CATEGORIES):
-        grouped = frame.groupby(dimension, dropna=False, sort=True).agg(
+        grouped = frame.groupby(dimension, dropna=False, sort=True, observed=True).agg(
             reservation_count=("is_canceled", "size"),
             cancellation_count=("is_canceled", "sum"),
         ).reset_index()
