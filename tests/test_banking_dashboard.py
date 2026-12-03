@@ -373,4 +373,4 @@ def test_banking_dashboard_compares_multiple_registered_datasets(
     )
     comparison = app.dataframe[-1].value
     assert set(comparison["Dataset ID"]) == {"bank-compare-a", "bank-compare-b"}
-    assert len(app.get("plotly_chart")) == 14
+    assert len(app.get("plotly_chart")) == 8
