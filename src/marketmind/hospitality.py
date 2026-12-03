@@ -180,7 +180,9 @@ def prepare_hospitality_bookings(dataframe: pd.DataFrame) -> pd.DataFrame:
         + "-"
         + result["arrival_date_day_of_month"].astype("string").str.zfill(2)
     )
-    result["arrival_date"] = pd.to_datetime(date_text, errors="coerce")
+    result["arrival_date"] = pd.to_datetime(
+        date_text, format="%Y-%m-%d", errors="coerce"
+    ).astype("datetime64[ns]")
     if result["arrival_date"].isna().any():
         raise DataContractError("Hospitality arrival date contains impossible calendar dates")
 
