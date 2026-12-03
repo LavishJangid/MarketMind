@@ -609,7 +609,10 @@ def render_banking_dashboard(settings: Settings) -> None:
             st.markdown("**Conversion by Calendar Month**")
             st.dataframe(monthly_timing, hide_index=True, use_container_width=True)
             _render_csv_export(
-                monthly_timing, selected_id, "campaign-monthly-timing", "Download monthly timing CSV"
+                monthly_timing,
+                selected_id,
+                "campaign-monthly-timing",
+                "Download monthly timing CSV",
             )
             month_figure = px.line(
                 monthly_timing,
