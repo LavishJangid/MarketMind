@@ -14,17 +14,19 @@ from app.ui.components import render_empty_state, render_error_state, render_pag
 from app.ui.theme import apply_base_styles
 from app.views.banking import render_banking_dashboard
 from app.views.overview import render_overview
+from app.views.quality import render_dataset_quality_dashboard
 from app.views.retail import render_retail_dashboard
 from marketmind.config import Settings
 from marketmind.errors import ConfigurationError
 from marketmind.logging import configure_logging
 
 OVERVIEW_PAGE = "Overview"
+_QUALITY_PAGE = "Dataset Quality"
 _RETAIL_PAGE = "Retail & E-commerce"
 _INDUSTRY_BY_LABEL: dict[str, IndustryDefinition] = {
     industry.label: industry for industry in SUPPORTED_INDUSTRIES
 }
-_NAVIGATION_PAGES: tuple[str, ...] = (OVERVIEW_PAGE, *_INDUSTRY_BY_LABEL.keys())
+_NAVIGATION_PAGES: tuple[str, ...] = (OVERVIEW_PAGE, _QUALITY_PAGE, *_INDUSTRY_BY_LABEL.keys())
 
 
 def _render_sidebar(settings: Settings, registry: RegistryStatus) -> str:
@@ -114,6 +116,8 @@ def run_app() -> None:
 
     if selected_page == OVERVIEW_PAGE:
         render_overview(settings, registry)
+    elif selected_page == _QUALITY_PAGE:
+        render_dataset_quality_dashboard(settings)
     elif selected_page == _RETAIL_PAGE:
         render_retail_dashboard(settings)
     elif selected_page == "Banking & Marketing":
