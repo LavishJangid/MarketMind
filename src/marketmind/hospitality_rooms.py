@@ -20,13 +20,14 @@ def _aggregate(dataframe: pd.DataFrame, dimension: str) -> pd.DataFrame:
     frame = dataframe.copy()
     confirmed = ~frame["is_canceled"]
     nights = frame["stays_in_weekend_nights"] + frame["stays_in_week_nights"]
+    frame["_confirmed"] = confirmed
     frame["_realized_nights"] = nights.where(confirmed, 0)
     frame["_revenue_proxy"] = (frame["adr"] * nights).where(confirmed, 0.0)
     frame["_confirmed_adr"] = frame["adr"].where(confirmed)
     result = frame.groupby(dimension, dropna=False, sort=True).agg(
         reservation_count=("is_canceled", "size"),
         cancellations=("is_canceled", "sum"),
-        confirmed_reservations=("_realized_nights", lambda values: int(confirmed.loc[values.index].sum())),
+        confirmed_reservations=("_confirmed", "sum"),
         realized_room_nights=("_realized_nights", "sum"),
         average_daily_rate=("_confirmed_adr", "mean"),
         revenue_proxy=("_revenue_proxy", "sum"),
