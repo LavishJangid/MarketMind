@@ -22,6 +22,7 @@ from marketmind.errors import DataContractError
 from marketmind.hospitality import prepare_hospitality_bookings
 from marketmind.hospitality_cancellations import aggregate_cancellation_behavior
 from marketmind.hospitality_channels import aggregate_booking_channel_performance
+from marketmind.hospitality_forecast import forecast_monthly_room_nights
 from marketmind.hospitality_guests import aggregate_guest_composition
 from marketmind.hospitality_lead_time import (
     aggregate_hospitality_lead_time_bands,
@@ -207,6 +208,48 @@ def render_hospitality_dashboard(settings: Settings) -> None:
         )
     else:
         st.dataframe(lead_bands, hide_index=True, use_container_width=True)
+
+    st.subheader("Monthly Demand Baseline Forecast")
+    try:
+        forecast = forecast_monthly_room_nights(bookings)
+    except DataContractError as exc:
+        render_empty_state(
+            title="Baseline Forecast Unavailable",
+            message=(
+                "A baseline forecast requires sufficient, regular monthly history. "
+                "No missing months are filled or inferred."
+            ),
+            detail=str(exc),
+        )
+    else:
+        st.caption(
+            f"{forecast.benchmark.replace('_', ' ').title()} benchmark. "
+            "Chronological holdout diagnostics are estimates, not booking guarantees."
+        )
+        render_kpi_row(
+            [
+                KpiItem(label="Holdout MAE", value=f"{forecast.mae:,.2f}"),
+                KpiItem(label="Holdout RMSE", value=f"{forecast.rmse:,.2f}"),
+                KpiItem(label="Forecast Horizon", value=f"{forecast.forecast_horizon} months"),
+            ]
+        )
+        forecast_frame = pd.DataFrame(
+            {
+                "Forecast Month": forecast.forecast_periods,
+                "Confirmed Room-Night Baseline": forecast.forecast_values,
+            }
+        )
+        st.dataframe(forecast_frame, hide_index=True, use_container_width=True)
+        forecast_figure = px.line(
+            forecast_frame,
+            x="Forecast Month",
+            y="Confirmed Room-Night Baseline",
+            markers=True,
+        )
+        forecast_figure.update_layout(
+            **plotly_layout_defaults("Baseline Monthly Room-Night Forecast")
+        )
+        st.plotly_chart(forecast_figure, use_container_width=True)
 
     st.subheader("Cancellation Behavior")
     cancellation_frame = aggregate_cancellation_behavior(bookings)
