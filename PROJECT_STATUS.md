@@ -881,3 +881,22 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
   (503 passed, 13 warnings, 0 failures). PR #74 was merged to main as
   a9548796c40c8c95f79f7086e77f7b3287e41179 on 2026-12-03.
+
+
+### MM-065 — Bank Marketing Previous-Contact Outcome Analysis (re-baselined scope)
+
+- Added aggregate_by_previous_contact_outcome for current-campaign contact and
+  conversion metrics grouped by prior campaign history.
+- The never-contacted group requires previous=0, pdays=-1, and unknown prior
+  outcome. Prior success, failure, other, and unknown outcomes remain separate;
+  contradictory history combinations are visible as inconsistent_history.
+- Added numeric, finite, integral, and sentinel validation for history fields.
+  The analytics function is deterministic and read-only, with stable typed
+  empty output.
+- Extended the Banking dashboard with a history summary table and conversion
+  chart. Added unit and Streamlit AppTest coverage.
+- Scope re-baselined because the original MM-065 requirement was not present
+  in repository docs or the accessible GitHub issue backlog. No new dependencies.
+- GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
+  (508 passed, 13 warnings, 0 failures). PR #75 was merged to main as
+  ee29f12c322dc63aa128734c28d83361a38d3dd4 on 2026-12-03.
