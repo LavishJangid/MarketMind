@@ -123,7 +123,7 @@ def test_banking_dashboard_renders_holdout_model_diagnostics(
     assert metrics["F1 Score"]
     assert metrics["ROC-AUC"]
     assert metrics["Average Precision"]
-    assert len(app.get("plotly_chart")) == 8
+    assert len(app.get("plotly_chart")) == 9
     assert any("duration feature is excluded" in item.value for item in app.caption)
 
 
@@ -234,7 +234,7 @@ def test_banking_dashboard_renders_model_feature_effects(
     assert not app.exception
     assert any("Model Feature Effects" in item.value for item in app.subheader)
     assert any("Feature" in frame.value.columns for frame in app.dataframe)
-    assert len(app.get("plotly_chart")) == 8
+    assert len(app.get("plotly_chart")) == 9
 
 
 def test_banking_dashboard_threshold_slider_updates_metrics(
@@ -255,9 +255,32 @@ def test_banking_dashboard_threshold_slider_updates_metrics(
     assert any("Decision Threshold Explorer" in item.value for item in app.subheader)
     assert any("Probability Calibration" in item.value for item in app.subheader)
     assert any(metric.label == "F1 at threshold" for metric in app.metric)
-    assert len(app.get("plotly_chart")) == 8
+    assert len(app.get("plotly_chart")) == 9
 
     app.slider(key="marketmind_banking_decision_threshold").set_value(0.75).run()
 
     assert not app.exception
     assert any(metric.label == "Threshold" and metric.value == "0.75" for metric in app.metric)
+
+
+def test_banking_dashboard_renders_previous_contact_history(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    ingest_dataset(
+        settings,
+        _record("bank-history"),
+        prepare_bank_marketing(_large_raw_bank_data()),
+    )
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    assert any("Previous Campaign Contact History" in item.value for item in app.subheader)
+    assert any(
+        "previous_contact_status" in frame.value.columns
+        for frame in app.dataframe
+    )
+    assert len(app.get("plotly_chart")) == 9
