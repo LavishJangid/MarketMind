@@ -990,3 +990,57 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Added unit tests for metric definitions, cancellation treatment, calendar
   ordering, hotel grouping, empty data, and invalid inputs.
 
+
+### MM-072 — Hospitality Cancellation Behavior Analytics
+
+- Added observed cancellation breakdowns by configurable lead-time bands,
+  deposit type, customer type, and market segment.
+- Reports reservation rows, cancellations, and row-denominator cancellation
+  rates; preserves unknown categories and does not infer causal explanations.
+- Added boundary, missing-category, empty-data, determinism, and immutability tests.
+
+### MM-073 — Hospitality Booking Channel Performance
+
+- Added separate deterministic booking-channel and market-segment aggregations
+  for reservations, confirmed bookings, cancellations, realized room nights,
+  confirmed-booking ADR, and an ADR-based revenue proxy.
+- Unknown channel values remain visible; canceled stays do not contribute to
+  realized nights or revenue proxy.
+- Added focused unit coverage and stable empty results.
+
+### MM-074 — Hospitality Monthly and Seasonal Demand Patterns
+
+- Added hotel/year/month demand aggregation with reservation, cancellation,
+  confirmed-booking, and realized-room-night counts.
+- Preserves calendar month ordering and year/month keys; only observed periods
+  are returned, with no synthetic months or causal seasonal claims.
+- Added year-boundary, cancellation, empty-data, and ordering tests.
+
+### MM-075 — Hospitality Booking Lead-Time Analysis
+
+- Added immutable lead-time summary metrics and configurable, strictly
+  increasing non-overlapping lead-time bands.
+- Reports reservation counts, cancellation rates, average stay nights, and
+  realized room nights; zero-night stays remain valid and explicit.
+- Added tests for boundaries, invalid edges, canceled rows, empty data, and
+  deterministic output.
+
+### MM-076 — Hospitality Guest and Customer-Type Analytics
+
+- Added guest composition and reservation aggregations by customer type and
+  repeated-guest flag, including adults, children, babies, total guests, and
+  realized room nights.
+- Missing guest counts remain missing when no values are observed; no guest
+  identities are created or reconstructed.
+- Added aggregation, missing-value, empty-data, and immutability coverage.
+
+### MM-077 — Hospitality Room-Type Demand Analysis
+
+- Added reserved-room-type and assigned-room-type demand tables with booking,
+  cancellation, confirmed-reservation, realized-night, ADR, and revenue-proxy
+  metrics.
+- Reports room-type changes as a count only and does not interpret them as
+  service failures or infer room inventory/occupancy.
+- Added tests for missing/changed room types, canceled rows, empty data, and
+  deterministic aggregation.
+
