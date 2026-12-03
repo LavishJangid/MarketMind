@@ -99,7 +99,7 @@ def test_banking_dashboard_renders_registered_campaign_metrics_and_segments(
     assert frequency_table["contact_count"].tolist() == [2, 2]
     assert frequency_table["subscriptions"].tolist() == [1, 1]
     assert frequency_table["conversion_rate"].tolist() == [0.5, 0.5]
-    assert len(app.get("plotly_chart")) == 2
+    assert len(app.get("plotly_chart")) == 3
     assert any("Model Evaluation Unavailable" in item.value for item in app.markdown)
 
 
@@ -142,7 +142,7 @@ def test_banking_dashboard_keeps_campaign_analytics_when_model_has_one_class(
     assert not app.exception
     assert any("Model Evaluation Unavailable" in item.value for item in app.markdown)
     assert any(metric.label == "Contacts" for metric in app.metric)
-    assert len(app.get("plotly_chart")) == 2
+    assert len(app.get("plotly_chart")) == 3
 
 
 def test_banking_dashboard_segment_selector_updates_aggregation(
@@ -161,7 +161,7 @@ def test_banking_dashboard_segment_selector_updates_aggregation(
 
     assert not app.exception
     assert set(app.dataframe[0].value["segment"]) == {"may", "jun", "jul"}
-    assert len(app.get("plotly_chart")) == 2
+    assert len(app.get("plotly_chart")) == 3
 
 
 def test_banking_dashboard_shows_empty_state_without_banking_datasets(
