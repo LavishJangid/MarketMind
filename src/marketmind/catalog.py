@@ -5,10 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-import pyarrow.parquet as pq
-
 from marketmind.config import Settings
-from marketmind.registry import DatasetRecord, load_registry, resolve_storage_path
+from marketmind.ingestion import inspect_dataset
+from marketmind.registry import DatasetRecord, load_registry
 from marketmind.validation_report import build_dataset_validation_report
 
 
@@ -35,12 +34,9 @@ def _catalog_entry(settings: Settings, record: DatasetRecord) -> DatasetCatalogE
     details: list[str] = []
 
     try:
-        path = resolve_storage_path(settings, record)
-        if path.is_file():
-            storage_size = int(path.stat().st_size)
-            row_count = int(pq.read_metadata(path).num_rows)
-        else:
-            details.append("Registered dataset file is missing")
+        inspection = inspect_dataset(settings, metadata.dataset_id)
+        storage_size = inspection.file_size_bytes
+        row_count = inspection.row_count
     except Exception as exc:
         details.append(f"Storage inspection unavailable: {exc}")
 
