@@ -197,6 +197,7 @@ def test_banking_dashboard_shows_empty_state_for_empty_registered_dataset(
     assert not app.metric
     assert not app.dataframe
     assert not app.get("plotly_chart")
+    assert not app.get("download_button")
 
 
 def test_banking_dashboard_reports_invalid_prepared_dataset(
