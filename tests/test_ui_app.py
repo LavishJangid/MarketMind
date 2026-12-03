@@ -4,11 +4,10 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
+import pandas as pd
 import plotly.graph_objects as go
 import pytest
 from streamlit.testing.v1 import AppTest
-
-import pandas as pd
 
 from app.ui.theme import plotly_layout_defaults
 from marketmind.config import Settings
