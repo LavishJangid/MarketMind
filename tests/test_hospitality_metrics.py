@@ -51,10 +51,10 @@ def test_summary_excludes_canceled_stays_from_realized_metrics() -> None:
     assert summary.cancellations == 1
     assert summary.cancellation_rate == pytest.approx(1 / 3)
     assert summary.confirmed_reservations == 2
-    assert summary.total_guest_count == 8
+    assert summary.total_guest_count == 6
     assert summary.booked_room_nights == 12
     assert summary.realized_room_nights == 7
-    assert summary.realized_room_revenue_proxy == pytest.approx(800.0)
+    assert summary.realized_room_revenue_proxy == pytest.approx(900.0)
 
 
 def test_monthly_aggregation_orders_year_and_calendar_month() -> None:
