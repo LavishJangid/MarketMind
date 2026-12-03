@@ -917,3 +917,21 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
   (514 passed, 13 warnings, 0 failures). PR #76 was merged to main as
   99253e62c0b662beecc01ace49ccab60192a00d1 on 2026-12-03.
+
+
+### MM-067 — Bank Marketing Age and Balance Segment Analysis (re-baselined scope)
+
+- Added reusable age-band and account-balance-band aggregation APIs with
+  configurable, strictly increasing boundaries and explicit labels.
+- Default age bands are 18–24, 25–34, 35–44, 45–54, 55–64, and 65+.
+  Default balance bands distinguish negative, zero, 1–999, 1,000–4,999,
+  and 5,000+ balances.
+- Left-closed intervals make boundary handling explicit; out-of-range,
+  non-finite, missing, and invalid-boundary inputs raise DataContractError.
+- Added age/balance segment tables and conversion charts to the Banking
+  dashboard, plus tests for custom bins, boundary behavior, and immutability.
+- Scope re-baselined because the original MM-067 requirement was not present
+  in repository docs or the accessible GitHub issue backlog. No new dependencies.
+- GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
+  (522 passed, 13 warnings, 0 failures). PR #77 was merged to main as
+  7fe2da6b71c3b5f1440a456d43107311797f822d on 2026-12-03.
