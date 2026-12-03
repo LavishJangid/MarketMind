@@ -119,7 +119,11 @@ def render_hospitality_dashboard(settings: Settings) -> None:
             ),
             KpiItem(
                 label="Total Guests",
-                value="N/A" if summary.total_guest_count is None else f"{summary.total_guest_count:,}",
+                value=(
+                    "N/A"
+                    if summary.total_guest_count is None
+                    else f"{summary.total_guest_count:,}"
+                ),
             ),
             KpiItem(label="Realized Room Nights", value=f"{summary.realized_room_nights:,}"),
         ]
