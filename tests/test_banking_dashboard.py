@@ -324,3 +324,29 @@ def test_banking_dashboard_renders_age_and_balance_segments(
     assert any("age_band" in frame.value.columns for frame in app.dataframe)
     assert any("balance_band" in frame.value.columns for frame in app.dataframe)
     assert len(app.get("plotly_chart")) == 13
+
+
+def test_banking_dashboard_exposes_selected_dataset_csv_exports(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    ingest_dataset(
+        settings,
+        _record("bank-export"),
+        prepare_bank_marketing(_large_raw_bank_data()),
+    )
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    filenames = {button.proto.file_name for button in app.get("download_button")}
+    assert "bank-export-segment-performance.csv" in filenames
+    assert "bank-export-contact-frequency.csv" in filenames
+    assert "bank-export-previous-contact-history.csv" in filenames
+    assert "bank-export-age-segments.csv" in filenames
+    assert "bank-export-balance-segments.csv" in filenames
+    assert "bank-export-model-calibration.csv" in filenames
+    assert "bank-export-model-feature-effects.csv" in filenames
+    assert not any("raw" in filename.lower() for filename in filenames)
