@@ -935,3 +935,16 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
   (522 passed, 13 warnings, 0 failures). PR #77 was merged to main as
   7fe2da6b71c3b5f1440a456d43107311797f822d on 2026-12-03.
+
+
+### MM-068 — Banking Dashboard Data Export
+
+- Added in-memory CSV downloads for the selected registered Bank Marketing
+  dataset's visible segment, contact-frequency, previous-contact, timing,
+  age/balance segment, calibration, and feature-effect summary tables.
+- Export filenames include the selected dataset ID and export type. Downloads
+  are offered only when the corresponding derived table is available; no raw
+  customer records or identifiers are exported.
+- No files are written to disk and registry/dataset contents remain unchanged.
+- Added Streamlit AppTest coverage for dataset-scoped derived exports.
+- Scope follows the approved MM-068 issue; no new dependencies.

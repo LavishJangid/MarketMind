@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 import pandas as pd
 import plotly.express as px
@@ -48,7 +49,27 @@ def _format_dataset_label(record: DatasetRecord) -> str:
     return f"{record.metadata.name} · {record.metadata.dataset_id}"
 
 
-def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
+def _render_csv_export(
+    dataframe: pd.DataFrame,
+    dataset_id: str,
+    export_type: str,
+    label: str,
+) -> None:
+    """Offer an in-memory CSV export for one derived table."""
+    if dataframe.empty:
+        return
+    safe_dataset_id = re.sub(r"[^A-Za-z0-9._-]+", "-", dataset_id).strip("-")
+    safe_dataset_id = safe_dataset_id or "dataset"
+    st.download_button(
+        label=label,
+        data=dataframe.to_csv(index=False).encode("utf-8"),
+        file_name=f"{safe_dataset_id}-{export_type}.csv",
+        mime="text/csv",
+        key=f"marketmind_banking_export_{export_type}",
+    )
+
+
+def _render_model_evaluation(campaigns: pd.DataFrame, dataset_id: str) -> None:
     """Render holdout-only diagnostic metrics and classification plots."""
     st.divider()
     st.subheader("Subscription Model Evaluation")
@@ -202,6 +223,9 @@ def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
             ]
         )
         st.dataframe(calibration_frame, hide_index=True, use_container_width=True)
+        _render_csv_export(
+            calibration_frame, dataset_id, "model-calibration", "Download calibration CSV"
+        )
         calibration_figure = px.line(
             calibration_frame,
             x="Mean predicted probability",
@@ -251,6 +275,9 @@ def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
         ]
     )
     st.dataframe(effects, hide_index=True, use_container_width=True)
+    _render_csv_export(
+        effects, dataset_id, "model-feature-effects", "Download feature-effects CSV"
+    )
     importance_figure = px.bar(
         effects.sort_values("Absolute coefficient", ascending=True),
         x="Coefficient",
@@ -399,6 +426,9 @@ def render_banking_dashboard(settings: Settings) -> None:
             ),
         },
     )
+    _render_csv_export(
+        segment_performance, selected_id, "segment-performance", "Download segment CSV"
+    )
     figure = px.bar(
         segment_performance,
         x="segment",
@@ -446,6 +476,9 @@ def render_banking_dashboard(settings: Settings) -> None:
                 ),
             },
         )
+        _render_csv_export(
+            contact_frequency, selected_id, "contact-frequency", "Download contact-frequency CSV"
+        )
         frequency_figure = px.line(
             contact_frequency,
             x="campaign_contacts",
@@ -484,6 +517,9 @@ def render_banking_dashboard(settings: Settings) -> None:
                 "and prior outcome. Inconsistent combinations remain separately visible."
             )
             st.dataframe(history_performance, hide_index=True, use_container_width=True)
+            _render_csv_export(
+                history_performance, selected_id, "previous-contact-history", "Download history CSV"
+            )
             history_figure = px.bar(
                 history_performance,
                 x="previous_contact_status",
@@ -519,6 +555,12 @@ def render_banking_dashboard(settings: Settings) -> None:
         else:
             st.markdown("**Conversion by Calendar Month**")
             st.dataframe(monthly_timing, hide_index=True, use_container_width=True)
+            _render_csv_export(
+                monthly_timing,
+                selected_id,
+                "campaign-monthly-timing",
+                "Download monthly timing CSV",
+            )
             month_figure = px.line(
                 monthly_timing,
                 x="month",
@@ -540,6 +582,9 @@ def render_banking_dashboard(settings: Settings) -> None:
         else:
             st.markdown("**Conversion by Day of Month**")
             st.dataframe(daily_timing, hide_index=True, use_container_width=True)
+            _render_csv_export(
+                daily_timing, selected_id, "campaign-daily-timing", "Download daily timing CSV"
+            )
             day_figure = px.line(
                 daily_timing,
                 x="day_of_month",
@@ -566,6 +611,9 @@ def render_banking_dashboard(settings: Settings) -> None:
     else:
         st.markdown("**Campaign Conversion by Age Band**")
         st.dataframe(age_segments, hide_index=True, use_container_width=True)
+        _render_csv_export(
+            age_segments, selected_id, "age-segments", "Download age segments CSV"
+        )
         age_figure = px.bar(
             age_segments,
             x="age_band",
@@ -581,6 +629,9 @@ def render_banking_dashboard(settings: Settings) -> None:
 
         st.markdown("**Campaign Conversion by Account-Balance Band**")
         st.dataframe(balance_segments, hide_index=True, use_container_width=True)
+        _render_csv_export(
+            balance_segments, selected_id, "balance-segments", "Download balance segments CSV"
+        )
         balance_figure = px.bar(
             balance_segments,
             x="balance_band",
@@ -597,4 +648,4 @@ def render_banking_dashboard(settings: Settings) -> None:
         balance_figure.update_yaxes(tickformat=".0%", range=[0, 1])
         st.plotly_chart(balance_figure, use_container_width=True)
 
-    _render_model_evaluation(campaigns)
+    _render_model_evaluation(campaigns, selected_id)
