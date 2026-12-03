@@ -1,11 +1,19 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from datetime import UTC, datetime
+from pathlib import Path, PurePosixPath
 
 import plotly.graph_objects as go
 import pytest
 from streamlit.testing.v1 import AppTest
+
+import pandas as pd
+
+from marketmind.config import Settings
+from marketmind.contracts import DatasetMetadata
+from marketmind.ingestion import ingest_dataset
+from marketmind.registry import DatasetRecord
 
 from app.ui.theme import plotly_layout_defaults
 
@@ -108,3 +116,60 @@ def test_plotly_layout_defaults_build_valid_figure() -> None:
     fig = go.Figure(layout=plotly_layout_defaults(title="MarketMind Chart"))
     assert fig.layout.title.text == "MarketMind Chart"
     assert len(fig.layout.colorway) >= 3
+
+
+
+def test_quality_dashboard_renders_empty_state_without_registered_datasets(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path / "empty_data"))
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.sidebar.radio(key="marketmind_navigation_page").set_value("Dataset Quality").run()
+
+    assert not at.exception
+    assert any("Dataset Quality & Validation" in title.value for title in at.title)
+    assert any("No Registered Datasets" in md.value for md in at.markdown)
+
+
+def test_quality_dashboard_profiles_registered_dataset(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    record = DatasetRecord(
+        DatasetMetadata(
+            dataset_id="quality-ui-001",
+            name="Quality UI sample",
+            industry="retail",
+            created_at=datetime(2026, 12, 3, tzinfo=UTC),
+        ),
+        PurePosixPath("datasets/quality-ui.parquet"),
+    )
+    ingest_dataset(
+        settings,
+        record,
+        pd.DataFrame(
+            {
+                "order_id": [1, 2, 3],
+                "amount": [10.0, None, 30.0],
+            }
+        ),
+    )
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    at = AppTest.from_file(APP_PATH).run()
+    at.sidebar.radio(key="marketmind_navigation_page").set_value("Dataset Quality").run()
+
+    assert not at.exception
+    assert any("Dataset Quality & Validation" in title.value for title in at.title)
+    assert {metric.label for metric in at.metric} >= {
+        "Rows",
+        "Columns",
+        "Duplicate rows",
+        "Quality violations",
+        "Validation status",
+    }
+    assert any("Column quality profile" in item.value for item in at.subheader)
+    assert any("Schema drift" in item.value for item in at.subheader)
