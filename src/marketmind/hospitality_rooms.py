@@ -32,7 +32,10 @@ def _aggregate(dataframe: pd.DataFrame, dimension: str) -> pd.DataFrame:
         average_daily_rate=("_confirmed_adr", "mean"),
         revenue_proxy=("_revenue_proxy", "sum"),
     ).reset_index()
-    for column in ("reservation_count", "cancellations", "confirmed_reservations", "realized_room_nights"):
+    for column in (
+        "reservation_count", "cancellations",
+        "confirmed_reservations", "realized_room_nights",
+    ):
         result[column] = result[column].astype("int64")
     result["average_daily_rate"] = result["average_daily_rate"].astype("float64")
     result["revenue_proxy"] = result["revenue_proxy"].astype("float64")
