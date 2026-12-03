@@ -25,6 +25,7 @@ from marketmind.banking_metrics import (
 )
 from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.banking_threshold import evaluate_classification_threshold
+from marketmind.banking_calibration import evaluate_probability_calibration
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
@@ -165,6 +166,54 @@ def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
         **plotly_layout_defaults("Confusion Matrix at Selected Threshold")
     )
     st.plotly_chart(threshold_figure, use_container_width=True)
+
+    st.subheader("Probability Calibration")
+    calibration = evaluate_probability_calibration(
+        evaluation.holdout_actual,
+        evaluation.holdout_probabilities,
+    )
+    st.metric("Brier Score", f"{calibration.brier_score:.3f}")
+    st.caption(
+        "Lower Brier scores indicate better probability accuracy. Each point aggregates "
+        "only holdout predictions in its fixed-width probability bin; empty bins are omitted."
+    )
+    if calibration.bins:
+        calibration_frame = pd.DataFrame(
+            [
+                {
+                    "Probability interval": (
+                        f"[{item.lower_bound:.1f}, {item.upper_bound:.1f}"
+                        + ("]" if item.upper_bound == 1.0 else ")")
+                    ),
+                    "Predictions": item.sample_count,
+                    "Mean predicted probability": item.mean_probability,
+                    "Observed subscription rate": item.observed_rate,
+                }
+                for item in calibration.bins
+            ]
+        )
+        st.dataframe(calibration_frame, hide_index=True, use_container_width=True)
+        calibration_figure = px.line(
+            calibration_frame,
+            x="Mean predicted probability",
+            y="Observed subscription rate",
+            markers=True,
+        )
+        calibration_figure.add_scatter(
+            x=[0, 1],
+            y=[0, 1],
+            mode="lines",
+            name="Perfect calibration",
+            line={"dash": "dash"},
+        )
+        calibration_figure.update_layout(
+            **plotly_layout_defaults("Holdout Probability Reliability")
+        )
+        calibration_figure.update_xaxes(range=[0, 1])
+        calibration_figure.update_yaxes(range=[0, 1])
+        st.plotly_chart(calibration_figure, use_container_width=True)
+    else:
+        st.info("No populated probability bins are available for this holdout sample.")
 
     st.subheader("Model Feature Effects")
     st.caption(
