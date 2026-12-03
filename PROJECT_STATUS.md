@@ -1058,3 +1058,16 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Added Streamlit AppTest coverage for empty registry, registered data, and
   invalid prepared data. Retail and Banking routes remain unchanged.
 
+
+### MM-079 — Hospitality Monthly Demand Baseline Forecast
+
+- Added a pure chronological baseline forecast for monthly confirmed room-night
+  demand, choosing seasonal-naive only when the training partition has at least
+  13 months and otherwise using the last-observation benchmark.
+- Added chronological holdout MAE/RMSE, immutable forecast values and periods,
+  and explicit forecast horizon metadata.
+- Irregular or insufficient monthly history is rejected; no missing periods are
+  synthesized and holdout predictions are generated from training history only.
+- Added dashboard disclosure and unit/AppTest coverage for both available and
+  unavailable baseline states.
+
