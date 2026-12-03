@@ -8,6 +8,7 @@ import pandas as pd
 
 from marketmind.banking_metrics import summarize_bank_campaign
 from marketmind.config import Settings
+from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
 from marketmind.registry import load_registry
 
