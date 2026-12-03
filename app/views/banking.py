@@ -20,6 +20,7 @@ from app.ui.components import (
 from app.ui.theme import plotly_layout_defaults
 from marketmind.banking_calibration import evaluate_probability_calibration
 from marketmind.banking_frequency import aggregate_conversion_by_campaign_contacts
+from marketmind.banking_history import aggregate_by_previous_contact_outcome
 from marketmind.banking_metrics import (
     aggregate_campaign_by_segment,
     summarize_bank_campaign,
@@ -453,5 +454,42 @@ def render_banking_dashboard(settings: Settings) -> None:
         )
         frequency_figure.update_yaxes(tickformat=".0%", range=[0, 1])
         st.plotly_chart(frequency_figure, use_container_width=True)
+
+    st.subheader("Previous Campaign Contact History")
+    try:
+        history_performance = aggregate_by_previous_contact_outcome(campaigns)
+    except Exception as exc:
+        logger.exception("Unable to analyze previous campaign contact history")
+        render_error_state(
+            title="Previous Contact Analysis Unavailable",
+            message=str(exc),
+        )
+    else:
+        if history_performance.empty:
+            render_empty_state(
+                title="No Previous Contact History",
+                message="No campaign-history rows are available for this dataset.",
+            )
+        else:
+            st.caption(
+                "Groups use the previous-contact count, days-since-contact sentinel, "
+                "and prior outcome. Inconsistent combinations remain separately visible."
+            )
+            st.dataframe(history_performance, hide_index=True, use_container_width=True)
+            history_figure = px.bar(
+                history_performance,
+                x="previous_contact_status",
+                y="conversion_rate",
+                labels={
+                    "previous_contact_status": "Previous Contact Status",
+                    "conversion_rate": "Conversion Rate",
+                },
+                hover_data=["contact_count", "subscriptions"],
+            )
+            history_figure.update_layout(
+                **plotly_layout_defaults("Current Conversion by Previous Contact History")
+            )
+            history_figure.update_yaxes(tickformat=".0%", range=[0, 1])
+            st.plotly_chart(history_figure, use_container_width=True)
 
     _render_model_evaluation(campaigns)
