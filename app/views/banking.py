@@ -26,14 +26,14 @@ from marketmind.banking_metrics import (
     summarize_bank_campaign,
 )
 from marketmind.banking_model import train_bank_marketing_baseline
+from marketmind.banking_segments import (
+    aggregate_by_age_band,
+    aggregate_by_balance_band,
+)
 from marketmind.banking_threshold import evaluate_classification_threshold
 from marketmind.banking_timing import (
     aggregate_campaign_by_day,
     aggregate_campaign_by_month,
-)
-from marketmind.banking_segments import (
-    aggregate_by_age_band,
-    aggregate_by_balance_band,
 )
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
