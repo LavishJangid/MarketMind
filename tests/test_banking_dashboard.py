@@ -197,6 +197,7 @@ def test_banking_dashboard_shows_empty_state_for_empty_registered_dataset(
     assert not app.metric
     assert not app.dataframe
     assert not app.get("plotly_chart")
+    assert not app.get("download_button")
 
 
 def test_banking_dashboard_reports_invalid_prepared_dataset(
@@ -324,3 +325,28 @@ def test_banking_dashboard_renders_age_and_balance_segments(
     assert any("age_band" in frame.value.columns for frame in app.dataframe)
     assert any("balance_band" in frame.value.columns for frame in app.dataframe)
     assert len(app.get("plotly_chart")) == 13
+
+
+def test_banking_dashboard_exposes_selected_dataset_csv_exports(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    ingest_dataset(
+        settings,
+        _record("bank-export"),
+        prepare_bank_marketing(_large_raw_bank_data()),
+    )
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    labels = {button.label for button in app.get("download_button")}
+    assert "Download segment CSV" in labels
+    assert "Download contact-frequency CSV" in labels
+    assert "Download history CSV" in labels
+    assert "Download age segments CSV" in labels
+    assert "Download balance segments CSV" in labels
+    assert "Download calibration CSV" in labels
+    assert "Download feature-effects CSV" in labels
