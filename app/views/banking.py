@@ -24,6 +24,7 @@ from marketmind.banking_metrics import (
     summarize_bank_campaign,
 )
 from marketmind.banking_model import train_bank_marketing_baseline
+from marketmind.banking_threshold import evaluate_classification_threshold
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
@@ -124,6 +125,46 @@ def _render_model_evaluation(campaigns: pd.DataFrame) -> None:
     )
     confusion_figure.update_layout(**plotly_layout_defaults("Confusion Matrix"))
     st.plotly_chart(confusion_figure, use_container_width=True)
+
+    st.subheader("Decision Threshold Explorer")
+    st.caption(
+        "Adjust the probability cutoff on the same held-out predictions. This is a "
+        "diagnostic, not a retrained model or a universally optimal threshold."
+    )
+    selected_threshold = st.slider(
+        "Positive-class probability threshold",
+        min_value=0.0,
+        max_value=1.0,
+        value=0.5,
+        step=0.05,
+        key="marketmind_banking_decision_threshold",
+    )
+    threshold_result = evaluate_classification_threshold(
+        evaluation.holdout_actual,
+        evaluation.holdout_probabilities,
+        selected_threshold,
+    )
+    render_kpi_row(
+        [
+            KpiItem(label="Threshold", value=f"{threshold_result.threshold:.2f}"),
+            KpiItem(label="Precision", value=f"{threshold_result.precision:.1%}"),
+            KpiItem(label="Recall", value=f"{threshold_result.recall:.1%}"),
+            KpiItem(label="Specificity", value=f"{threshold_result.specificity:.1%}"),
+            KpiItem(label="F1 at threshold", value=f"{threshold_result.f1:.1%}"),
+        ]
+    )
+    threshold_figure = px.imshow(
+        [list(row) for row in threshold_result.confusion_matrix],
+        x=["Predicted: No", "Predicted: Yes"],
+        y=["Actual: No", "Actual: Yes"],
+        text_auto=True,
+        aspect="auto",
+        labels={"x": "Predicted outcome", "y": "Actual outcome", "color": "Rows"},
+    )
+    threshold_figure.update_layout(
+        **plotly_layout_defaults("Confusion Matrix at Selected Threshold")
+    )
+    st.plotly_chart(threshold_figure, use_container_width=True)
 
     st.subheader("Model Feature Effects")
     st.caption(
