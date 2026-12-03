@@ -977,3 +977,16 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Added unit coverage for schema, dates, numeric boundaries, empty data,
   missing values, determinism, and immutability.
 
+
+### MM-071 — Hospitality Booking and Revenue Metrics
+
+- Added immutable headline booking metrics for reservation rows, cancellations,
+  cancellation rate, confirmed reservations, guest totals, booked/realized
+  room nights, and an ADR-based realized room-revenue proxy.
+- Canceled bookings remain in booking counts and booked nights but are excluded
+  from realized room nights and revenue proxy.
+- Added deterministic monthly and hotel-type aggregations with stable typed
+  empty outputs; no occupancy rate or currency assumptions are introduced.
+- Added unit tests for metric definitions, cancellation treatment, calendar
+  ordering, hotel grouping, empty data, and invalid inputs.
+
