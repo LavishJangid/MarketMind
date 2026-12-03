@@ -846,3 +846,38 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
   (472 passed, 13 warnings, 0 failures). PR #54 was merged to main as
   7349cc5fb99a174a15c2047cd2b2239e53aadfb8 on 2026-12-03.
+
+
+### MM-063 — Bank Marketing Decision Threshold Analysis (re-baselined scope)
+
+- Added the evaluate_classification_threshold API with immutable confusion
+  counts, precision, recall, specificity, and F1 at a validated probability
+  threshold. Probabilities equal to the threshold are positive; zero-denominator
+  metrics are zero.
+- Added a Banking dashboard threshold slider and corresponding metrics and
+  confusion matrix using the exact existing holdout predictions. The model is
+  not retrained and baseline 0.5 evaluation metrics remain unchanged.
+- Added focused unit and Streamlit AppTest coverage for boundary thresholds,
+  invalid inputs, zero division, input immutability, and slider interaction.
+- Scope re-baselined because the original MM-063 requirement was not present
+  in repository docs or the accessible GitHub issue backlog. No new dependencies.
+- GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
+  (489 passed, 13 warnings, 0 failures). PR #73 was merged to main as
+  8ac0cb9fba5777d9c07461d7db15d4bf3b6a0017 on 2026-12-03.
+
+### MM-064 — Bank Marketing Probability Calibration Diagnostics (re-baselined scope)
+
+- Added immutable Brier-score and fixed-width reliability-bin diagnostics
+  calculated from the baseline model's holdout labels and probabilities.
+- Empty probability bins are omitted rather than represented as zero rates;
+  the final interval includes probability 1.0. Bin counts, mean predicted
+  probability, and observed subscription rate are exposed.
+- Added a Banking dashboard reliability table and plot with a perfect
+  calibration reference, plus explicit holdout/sample-size caveats.
+- Added tests for Brier score, bin boundaries, empty bins, invalid inputs,
+  determinism, and Streamlit rendering.
+- Scope re-baselined because the original MM-064 requirement was not present
+  in repository docs or the accessible GitHub issue backlog. No new dependencies.
+- GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
+  (503 passed, 13 warnings, 0 failures). PR #74 was merged to main as
+  a9548796c40c8c95f79f7086e77f7b3287e41179 on 2026-12-03.
