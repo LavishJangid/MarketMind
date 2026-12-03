@@ -1044,3 +1044,17 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - Added tests for missing/changed room types, canceled rows, empty data, and
   deterministic aggregation.
 
+
+### MM-078 — Hospitality Registered-Data Analytics Dashboard
+
+- Replaced the Hospitality navigation placeholder with registered dataset
+  discovery and selection using the read-only ingestion API and preparation
+  contract.
+- Added booking/cancellation KPIs, realized room-night and ADR-proxy disclosure,
+  monthly demand, booking channel/market-segment performance, lead-time insights,
+  cancellation behavior, guest composition, and room-type demand.
+- Invalid, empty, and unavailable datasets show explicit states; no sample data
+  or fabricated metrics are displayed.
+- Added Streamlit AppTest coverage for empty registry, registered data, and
+  invalid prepared data. Retail and Banking routes remain unchanged.
+

@@ -13,6 +13,7 @@ from app.registry import (
 from app.ui.components import render_empty_state, render_error_state, render_page_header
 from app.ui.theme import apply_base_styles
 from app.views.banking import render_banking_dashboard
+from app.views.hospitality import render_hospitality_dashboard
 from app.views.overview import render_overview
 from app.views.quality import render_dataset_quality_dashboard
 from app.views.retail import render_retail_dashboard
@@ -122,6 +123,8 @@ def run_app() -> None:
         render_retail_dashboard(settings)
     elif selected_page == "Banking & Marketing":
         render_banking_dashboard(settings)
+    elif selected_page == "Hospitality":
+        render_hospitality_dashboard(settings)
     elif selected_page in _INDUSTRY_BY_LABEL:
         _render_industry_placeholder(_INDUSTRY_BY_LABEL[selected_page], registry)
 
