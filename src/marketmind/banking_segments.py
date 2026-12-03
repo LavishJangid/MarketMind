@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from math import isnan
+from collections.abc import Sequence
+from math import isfinite, isnan
 from numbers import Real
-from typing import Sequence
 
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
@@ -48,7 +48,7 @@ def _aggregate_by_band(
     if column not in dataframe.columns or not is_numeric_dtype(dataframe[column].dtype):
         raise DataContractError(f"Bank Marketing {column} must be a numeric column")
     values = dataframe[column]
-    if values.isna().any() or not values.map(lambda value: pd.notna(value) and abs(float(value)) != float("inf")).all():
+    if values.isna().any() or not values.map(lambda value: isfinite(float(value))).all():
         raise DataContractError(f"Bank Marketing {column} values must be finite and non-null")
     normalized_bins = _validate_bins(bins, labels, band_column)
     categories = pd.cut(
