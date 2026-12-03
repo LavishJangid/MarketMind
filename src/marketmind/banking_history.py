@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import pandas as pd
 from math import isfinite
+
+import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
 from marketmind.banking_metrics import _validate_prepared_bank_data
