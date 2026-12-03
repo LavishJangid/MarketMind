@@ -101,7 +101,9 @@ def _extract_feature_effects(pipeline: Pipeline) -> tuple[BankMarketingFeatureEf
             feature=name,
             coefficient=coefficient,
             absolute_coefficient=abs(coefficient),
-            direction="positive" if coefficient > 0 else "negative" if coefficient < 0 else "neutral",
+            direction=(
+                "positive" if coefficient > 0 else "negative" if coefficient < 0 else "neutral"
+            ),
         )
         for index, (name, coefficient) in enumerate(normalized, start=1)
     )
