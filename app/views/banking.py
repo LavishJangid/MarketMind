@@ -107,7 +107,7 @@ def _render_registered_dataset_comparison(settings: Settings) -> None:
     )
     st.dataframe(comparison, hide_index=True, use_container_width=True)
     available = comparison.dropna(subset=["Conversion Rate"])
-    if not available.empty:
+    if len(available) > 1:
         figure = px.bar(
             available,
             x="Dataset",
