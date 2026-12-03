@@ -111,3 +111,26 @@ def test_bank_marketing_baseline_rejects_single_class_and_insufficient_rows() ->
 def test_bank_marketing_baseline_rejects_unprepared_schema() -> None:
     with pytest.raises(DataContractError, match="missing required columns"):
         train_bank_marketing_baseline(pd.DataFrame({"age": [30]}))
+
+
+def test_bank_marketing_baseline_exposes_deterministic_training_feature_effects() -> None:
+    dataframe = _prepared_campaigns()
+    original = dataframe.copy(deep=True)
+
+    first = train_bank_marketing_baseline(dataframe)
+    second = train_bank_marketing_baseline(dataframe)
+
+    assert first.feature_effects == second.feature_effects
+    assert len(first.feature_effects) > 0
+    assert [item.rank for item in first.feature_effects] == list(
+        range(1, len(first.feature_effects) + 1)
+    )
+    assert [item.absolute_coefficient for item in first.feature_effects] == sorted(
+        (item.absolute_coefficient for item in first.feature_effects), reverse=True
+    )
+    assert all(
+        item.direction in {"positive", "negative", "neutral"}
+        for item in first.feature_effects
+    )
+    assert all(item.feature != "duration" for item in first.feature_effects)
+    assert_frame_equal(dataframe, original)
