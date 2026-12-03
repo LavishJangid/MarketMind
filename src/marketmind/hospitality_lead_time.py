@@ -63,7 +63,7 @@ def assign_lead_time_bands(
         right=False,
         labels=labels,
         ordered=True,
-    ).astype("string")
+    )
 
 
 def summarize_hospitality_lead_time(
