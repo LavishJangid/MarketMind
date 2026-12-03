@@ -948,3 +948,17 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
 - No files are written to disk and registry/dataset contents remain unchanged.
 - Added Streamlit AppTest coverage for dataset-scoped derived exports.
 - Scope follows the approved MM-068 issue; no new dependencies.
+
+
+### MM-069 — Bank Marketing Registered-Dataset Comparison
+
+- Added an immutable comparison result for every registered Banking dataset,
+  with contact counts, subscriptions, and conversion rates.
+- Each dataset is loaded and validated independently; incompatible or unreadable
+  records remain visible with a per-dataset unavailable reason.
+- Optional observation bounds are derived only from a valid date column.
+  Month/day fields are not converted into fabricated dates.
+- Added a comparison table and multi-dataset conversion chart to the Banking
+  dashboard, plus unit and Streamlit AppTest coverage.
+- The comparison is read-only and uses only registered Banking datasets.
+

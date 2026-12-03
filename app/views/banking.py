@@ -20,6 +20,7 @@ from app.ui.components import (
 )
 from app.ui.theme import plotly_layout_defaults
 from marketmind.banking_calibration import evaluate_probability_calibration
+from marketmind.banking_comparison import compare_registered_bank_datasets
 from marketmind.banking_frequency import aggregate_conversion_by_campaign_contacts
 from marketmind.banking_history import aggregate_by_previous_contact_outcome
 from marketmind.banking_metrics import (
@@ -67,6 +68,58 @@ def _render_csv_export(
         mime="text/csv",
         key=f"marketmind_banking_export_{export_type}",
     )
+
+
+def _render_registered_dataset_comparison(settings: Settings) -> None:
+    """Render a per-dataset comparison without hiding incompatible records."""
+    st.divider()
+    st.subheader("Registered Banking Dataset Comparison")
+    try:
+        results = compare_registered_bank_datasets(settings)
+    except Exception as exc:
+        logger.exception("Unable to compare registered banking datasets")
+        render_error_state(
+            title="Banking Dataset Comparison Unavailable",
+            message=str(exc),
+        )
+        return
+    if not results:
+        render_empty_state(
+            title="No Banking Datasets Available for Comparison",
+            message="Register Bank Marketing datasets to compare their campaign metrics.",
+        )
+        return
+
+    comparison = pd.DataFrame(
+        [
+            {
+                "Dataset": item.dataset_name,
+                "Dataset ID": item.dataset_id,
+                "Contacts": item.contact_count,
+                "Subscriptions": item.subscriptions,
+                "Conversion Rate": item.conversion_rate,
+                "Observation Start": item.observation_start,
+                "Observation End": item.observation_end,
+                "Unavailable Reason": item.unavailable_reason,
+            }
+            for item in results
+        ]
+    )
+    st.dataframe(comparison, hide_index=True, use_container_width=True)
+    available = comparison.dropna(subset=["Conversion Rate"])
+    if len(available) > 1:
+        figure = px.bar(
+            available,
+            x="Dataset",
+            y="Conversion Rate",
+            hover_data=["Contacts", "Subscriptions"],
+            labels={"Conversion Rate": "Conversion Rate"},
+        )
+        figure.update_layout(
+            **plotly_layout_defaults("Registered Banking Dataset Conversion Comparison")
+        )
+        figure.update_yaxes(tickformat=".0%", range=[0, 1])
+        st.plotly_chart(figure, use_container_width=True)
 
 
 def _render_model_evaluation(campaigns: pd.DataFrame, dataset_id: str) -> None:
@@ -649,3 +702,4 @@ def render_banking_dashboard(settings: Settings) -> None:
         st.plotly_chart(balance_figure, use_container_width=True)
 
     _render_model_evaluation(campaigns, selected_id)
+    _render_registered_dataset_comparison(settings)
