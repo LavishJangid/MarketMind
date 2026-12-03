@@ -123,7 +123,7 @@ def test_banking_dashboard_renders_holdout_model_diagnostics(
     assert metrics["F1 Score"]
     assert metrics["ROC-AUC"]
     assert metrics["Average Precision"]
-    assert len(app.get("plotly_chart")) == 5
+    assert len(app.get("plotly_chart")) == 6
     assert any("duration feature is excluded" in item.value for item in app.caption)
 
 
