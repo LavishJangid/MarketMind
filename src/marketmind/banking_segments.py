@@ -30,7 +30,7 @@ def _validate_bins(
         if isinstance(value, bool) or not isinstance(value, Real) or isnan(float(value)):
             raise DataContractError(f"{name} boundaries must be ordered numeric values")
         normalized.append(float(value))
-    if any(left >= right for left, right in zip(normalized, normalized[1:], strict=True)):
+    if any(left >= right for left, right in zip(normalized[:-1], normalized[1:], strict=True)):
         raise DataContractError(f"{name} boundaries must be strictly increasing")
     if any(not isinstance(label, str) or not label.strip() for label in labels):
         raise DataContractError(f"{name} labels must be non-empty strings")
