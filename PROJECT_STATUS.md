@@ -962,3 +962,18 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   dashboard, plus unit and Streamlit AppTest coverage.
 - The comparison is read-only and uses only registered Banking datasets.
 
+
+### MM-070 — Hospitality Booking Dataset Preparation
+
+- Added prepare_hospitality_bookings for the Hotel Booking Demand column
+  contract, with normalized headers and stable output column order.
+- Validated binary flags, integral non-negative booking/count fields, finite ADR,
+  supported arrival months, and real calendar dates.
+- Preserved missing guest counts as nullable integers and missing categories as
+  the explicit unknown value; invalid records raise DataContractError instead
+  of being silently dropped or imputed.
+- Empty inputs return typed empty output. Extra columns are ignored and caller
+  data is never mutated.
+- Added unit coverage for schema, dates, numeric boundaries, empty data,
+  missing values, determinism, and immutability.
+
