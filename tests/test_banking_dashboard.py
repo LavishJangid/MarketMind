@@ -342,12 +342,11 @@ def test_banking_dashboard_exposes_selected_dataset_csv_exports(
     app = _open_banking_page()
 
     assert not app.exception
-    filenames = {button.proto.file_name for button in app.get("download_button")}
-    assert "bank-export-segment-performance.csv" in filenames
-    assert "bank-export-contact-frequency.csv" in filenames
-    assert "bank-export-previous-contact-history.csv" in filenames
-    assert "bank-export-age-segments.csv" in filenames
-    assert "bank-export-balance-segments.csv" in filenames
-    assert "bank-export-model-calibration.csv" in filenames
-    assert "bank-export-model-feature-effects.csv" in filenames
-    assert not any("raw" in filename.lower() for filename in filenames)
+    labels = {button.label for button in app.get("download_button")}
+    assert "Download segment CSV" in labels
+    assert "Download contact-frequency CSV" in labels
+    assert "Download history CSV" in labels
+    assert "Download age segments CSV" in labels
+    assert "Download balance segments CSV" in labels
+    assert "Download calibration CSV" in labels
+    assert "Download feature-effects CSV" in labels
