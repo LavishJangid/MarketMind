@@ -10,12 +10,11 @@ from streamlit.testing.v1 import AppTest
 
 import pandas as pd
 
+from app.ui.theme import plotly_layout_defaults
 from marketmind.config import Settings
 from marketmind.contracts import DatasetMetadata
 from marketmind.ingestion import ingest_dataset
 from marketmind.registry import DatasetRecord
-
-from app.ui.theme import plotly_layout_defaults
 
 APP_PATH = str(Path(__file__).resolve().parents[1] / "app" / "main.py")
 
