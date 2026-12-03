@@ -54,7 +54,7 @@ def assign_lead_time_bands(
         )
     labels = [
         f"{left}-{right - 1} days"
-        for left, right in zip(normalized, normalized[1:])
+        for left, right in zip(normalized, normalized[1:], strict=False)
     ]
     labels.append(f"{normalized[-1]}+ days")
     return pd.cut(
