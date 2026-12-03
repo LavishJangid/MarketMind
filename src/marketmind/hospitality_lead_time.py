@@ -47,14 +47,14 @@ def assign_lead_time_bands(
         len(normalized) < 2
         or any(type(edge) is not int or edge < 0 for edge in normalized)
         or normalized[0] != 0
-        or any(right <= left for left, right in zip(normalized, normalized[1:], strict=True))
+        or any(right <= left for left, right in zip(normalized, normalized[1:]))
     ):
         raise DataContractError(
             "lead-time edges must be strictly increasing non-negative integers starting at 0"
         )
     labels = [
         f"{left}-{right - 1} days"
-        for left, right in zip(normalized, normalized[1:], strict=True)
+        for left, right in zip(normalized, normalized[1:])
     ]
     labels.append(f"{normalized[-1]}+ days")
     return pd.cut(
