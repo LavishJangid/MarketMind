@@ -115,3 +115,35 @@ def test_hospitality_dashboard_reports_invalid_registered_data(
     )
     assert not app.metric
     assert not app.dataframe
+
+
+def test_hospitality_dashboard_shows_baseline_forecast_for_sufficient_history(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    source = pd.concat([_raw_bookings().iloc[[0]].copy() for _ in range(8)], ignore_index=True)
+    months = [
+        ("January", 1), ("February", 2), ("March", 3), ("April", 4),
+        ("May", 5), ("June", 6), ("July", 7), ("August", 8),
+    ]
+    source["arrival_date_year"] = [2024] * 8
+    source["arrival_date_month"] = [month for month, _ in months]
+    source["arrival_date_day_of_month"] = [day for _, day in months]
+    ingest_dataset(
+        settings,
+        _record("hotel-forecast"),
+        prepare_hospitality_bookings(source),
+    )
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_page()
+
+    assert not app.exception
+    assert any("Monthly Demand Baseline Forecast" in item.value for item in app.subheader)
+    assert any(metric.label == "Holdout MAE" for metric in app.metric)
+    assert any(metric.label == "Holdout RMSE" for metric in app.metric)
+    assert any(
+        "Chronological holdout diagnostics" in item.value
+        for item in app.caption
+    )
