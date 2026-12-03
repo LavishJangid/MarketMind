@@ -351,3 +351,27 @@ def test_banking_dashboard_exposes_selected_dataset_csv_exports(
     assert "bank-export-model-calibration.csv" in filenames
     assert "bank-export-model-feature-effects.csv" in filenames
     assert not any("raw" in filename.lower() for filename in filenames)
+
+
+def test_banking_dashboard_compares_multiple_registered_datasets(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    settings = Settings(data_dir=tmp_path)
+    prepared = prepare_bank_marketing(_raw_bank_data())
+    ingest_dataset(settings, _record("bank-compare-a"), prepared)
+    second = prepared.copy(deep=True)
+    second["subscribed"] = ~second["subscribed"]
+    ingest_dataset(settings, _record("bank-compare-b"), second)
+    monkeypatch.setenv("MARKETMIND_DATA_DIR", str(tmp_path))
+
+    app = _open_banking_page()
+
+    assert not app.exception
+    assert any(
+        "Registered Banking Dataset Comparison" in item.value
+        for item in app.subheader
+    )
+    comparison = app.dataframe[-1].value
+    assert set(comparison["Dataset ID"]) == {"bank-compare-a", "bank-compare-b"}
+    assert len(app.get("plotly_chart")) == 14
