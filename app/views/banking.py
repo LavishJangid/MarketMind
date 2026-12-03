@@ -27,6 +27,10 @@ from marketmind.banking_metrics import (
 )
 from marketmind.banking_model import train_bank_marketing_baseline
 from marketmind.banking_threshold import evaluate_classification_threshold
+from marketmind.banking_timing import (
+    aggregate_campaign_by_day,
+    aggregate_campaign_by_month,
+)
 from marketmind.config import Settings
 from marketmind.errors import DataContractError
 from marketmind.ingestion import load_dataset
@@ -491,5 +495,58 @@ def render_banking_dashboard(settings: Settings) -> None:
             )
             history_figure.update_yaxes(tickformat=".0%", range=[0, 1])
             st.plotly_chart(history_figure, use_container_width=True)
+
+    st.subheader("Campaign Timing Patterns")
+    try:
+        monthly_timing = aggregate_campaign_by_month(campaigns)
+        daily_timing = aggregate_campaign_by_day(campaigns)
+    except Exception as exc:
+        logger.exception("Unable to aggregate Banking campaign timing")
+        render_error_state(
+            title="Campaign Timing Analysis Unavailable",
+            message=str(exc),
+        )
+    else:
+        if monthly_timing.empty:
+            render_empty_state(
+                title="No Monthly Campaign Timing Data",
+                message="No observed campaign months are available for this dataset.",
+            )
+        else:
+            st.markdown("**Conversion by Calendar Month**")
+            st.dataframe(monthly_timing, hide_index=True, use_container_width=True)
+            month_figure = px.line(
+                monthly_timing,
+                x="month",
+                y="conversion_rate",
+                markers=True,
+                labels={"month": "Calendar Month", "conversion_rate": "Conversion Rate"},
+            )
+            month_figure.update_layout(
+                **plotly_layout_defaults("Campaign Conversion by Calendar Month")
+            )
+            month_figure.update_yaxes(tickformat=".0%", range=[0, 1])
+            st.plotly_chart(month_figure, use_container_width=True)
+
+        if daily_timing.empty:
+            render_empty_state(
+                title="No Day-of-Month Campaign Timing Data",
+                message="No observed campaign days are available for this dataset.",
+            )
+        else:
+            st.markdown("**Conversion by Day of Month**")
+            st.dataframe(daily_timing, hide_index=True, use_container_width=True)
+            day_figure = px.line(
+                daily_timing,
+                x="day_of_month",
+                y="conversion_rate",
+                markers=True,
+                labels={"day_of_month": "Day of Month", "conversion_rate": "Conversion Rate"},
+            )
+            day_figure.update_layout(
+                **plotly_layout_defaults("Campaign Conversion by Day of Month")
+            )
+            day_figure.update_yaxes(tickformat=".0%", range=[0, 1])
+            st.plotly_chart(day_figure, use_container_width=True)
 
     _render_model_evaluation(campaigns)
