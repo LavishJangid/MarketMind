@@ -811,3 +811,38 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   compileall, Ruff, and the full pytest suite (468 passed, 0 failures).
 - PR #51 was merged to main as 80fd3ac03cca97990f6c99ca852c7060bcebcae4 on
   2026-12-02; issue #50 is closed.
+
+
+### MM-061 — Dataset Quality & Validation Dashboard (re-baselined scope)
+
+- Added a registered-dataset quality page with row/column/duplicate KPIs and
+  column-level null, cardinality, and numeric profiling.
+- Integrated existing schema-drift and validation-report APIs, including
+  missing/unexpected columns, type mismatches, and optional session-local
+  null, uniqueness, and numeric-range rules.
+- The dashboard is read-only: it does not modify registered datasets or
+  registry metadata, and it does not persist quality rules.
+- Added Streamlit AppTest coverage for empty and populated registry states.
+- Scope re-baselined because the original MM-061 requirement was not present
+  in repository docs or the accessible GitHub issue backlog.
+- GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
+  (470 passed, 0 failures). PR #52 was merged to main as
+  39aa50ee880e4033a4f2a0ce04a847591b3ad89e on 2026-12-03.
+
+### MM-062 — Bank Marketing Model Feature Importance & Interpretation (re-baselined scope)
+
+- Extended the existing leakage-aware logistic-regression baseline with
+  immutable feature-effect diagnostics extracted from the fitted training
+  pipeline. Effects are ranked deterministically by absolute coefficient.
+- Numeric inputs are standardized and categorical inputs are one-hot encoded.
+  The dashboard labels coefficients as model associations, not causal effects;
+  the post-contact duration feature remains excluded.
+- Added a bounded top-N feature table and horizontal coefficient chart to the
+  Banking & Marketing model evaluation section.
+- Added deterministic unit tests and Streamlit AppTest coverage while
+  preserving existing holdout metrics and descriptive analytics.
+- Scope re-baselined because the original MM-062 requirement was not present
+  in repository docs or the accessible GitHub issue backlog. No new dependencies.
+- GitHub Actions Python 3.12 passed: compileall, Ruff, and full pytest suite
+  (472 passed, 13 warnings, 0 failures). PR #54 was merged to main as
+  7349cc5fb99a174a15c2047cd2b2239e53aadfb8 on 2026-12-03.
