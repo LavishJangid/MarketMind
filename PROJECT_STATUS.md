@@ -1128,9 +1128,7 @@ MM-081 is a repository audit and documentation re-baseline. It does not introduc
 - [x] Ruff checks passed.
 - [x] Pytest baseline recorded.
 - [x] Outdated current-milestone heading corrected.
-- [ ] MM-081 documentation change reviewed and committed.
-
-
+- [x] MM-081 documentation change reviewed and committed.
 
 ---
 
@@ -1155,5 +1153,5 @@ MM-082 is a focused compatibility and reliability maintenance change. It does no
 ### Completion criteria
 - [x] Deprecated weekday accessor replaced.
 - [x] Existing regression coverage identified.
-- [ ] GitHub Actions compile, Ruff, and pytest checks pass.
+- [x] GitHub Actions compile, Ruff, and pytest checks pass.
 - [ ] Pull request reviewed and merged.
