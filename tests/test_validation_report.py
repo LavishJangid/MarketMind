@@ -13,7 +13,6 @@ from marketmind.config import Settings
 from marketmind.contracts import DatasetMetadata
 from marketmind.errors import DataContractError
 from marketmind.ingestion import ingest_dataset
-from marketmind.quality import DatasetQualityProfile
 from marketmind.quality_rules import ColumnQualityRule, QualityValidationResult
 from marketmind.registry import DatasetRecord
 from marketmind.schema_drift import SchemaDriftResult
