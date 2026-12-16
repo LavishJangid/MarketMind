@@ -1,6 +1,6 @@
 # MarketMind Project Status
 
-## Current milestone: MM-083 — Cross-Platform Filesystem Verification
+## Current milestone: MM-084 — Retail Weekly & Calendar-Month Comparisons
 
 Milestone 1 (Foundation) and the Presentation Layer Shell & Overview are complete.
 MM-021 added the backend dataset record value object, MM-022 added safe storage
@@ -1180,5 +1180,30 @@ MM-083 adds CI platform coverage only. It does not alter the storage API, path p
 ### Completion criteria
 - [x] Existing cross-platform storage regression coverage audited.
 - [x] CI matrix configured for Ubuntu, Windows, and macOS.
-- [ ] All platform workflow jobs completed successfully.
+- [x] All platform workflow jobs completed successfully on Ubuntu, Windows, and macOS.
+- [x] Pull request reviewed and merged as `1df8624`.
+
+
+---
+
+## MM-084 — Retail Weekly & Calendar-Month Comparisons
+
+### Objective
+Extend Retail time-series summaries with Monday-start weekly aggregation and descriptive month-of-year comparisons across the observed dataset history.
+
+### Implementation
+- Added `aggregate_weekly_sales` with explicit Monday week starts, gross revenue, units sold, distinct invoice counts, and average order value.
+- Added `aggregate_month_of_year_sales` to compare observed January-to-December totals across all supplied years.
+- Only observed periods are returned; missing weeks or months are not synthesized.
+- Reused the shared Retail transaction validator. The functions return stable typed empty results and do not mutate caller data.
+
+### Interpretation boundary
+- Month-of-year totals are descriptive and are not adjusted for partial years, inflation, promotions, or changing business exposure.
+- No causal seasonal effect or forecast is claimed.
+
+### Completion criteria
+- [x] Existing Retail time aggregation APIs and validation contract audited.
+- [x] Weekly and month-of-year aggregation APIs implemented.
+- [x] Focused tests added for calendar boundaries, cross-year grouping, empty data, invalid input, and immutability.
+- [ ] GitHub Actions checks pass on all supported operating systems.
 - [ ] Pull request reviewed and merged.
