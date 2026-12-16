@@ -7,7 +7,6 @@ import pytest
 
 from marketmind.errors import DataContractError
 from marketmind.quality import (
-    ColumnQualityProfile,
     DatasetQualityProfile,
     profile_dataframe,
 )
@@ -26,39 +25,27 @@ def test_profile_dataframe_reports_dataset_and_column_quality() -> None:
 
     assert isinstance(result, DatasetQualityProfile)
     assert (result.row_count, result.column_count, result.duplicate_row_count) == (4, 3, 1)
-    assert result.columns == (
-        ColumnQualityProfile(
-            name="order_id",
-            dtype="int64",
-            null_count=0,
-            null_fraction=0.0,
-            unique_count=3,
-            minimum=1,
-            maximum=4,
-            mean=2.25,
-            median=2.0,
-            standard_deviation=1.2583057392117916,
-        ),
-        ColumnQualityProfile(
-            name="amount",
-            dtype="float64",
-            null_count=2,
-            null_fraction=0.5,
-            unique_count=2,
-            minimum=10.0,
-            maximum=30.0,
-            mean=20.0,
-            median=20.0,
-            standard_deviation=14.142135623730951,
-        ),
-        ColumnQualityProfile(
-            name="category",
-            dtype="object",
-            null_count=1,
-            null_fraction=0.25,
-            unique_count=2,
-        ),
-    )
+    assert [
+        (
+            column.name,
+            column.dtype,
+            column.null_count,
+            column.null_fraction,
+            column.unique_count,
+            column.minimum,
+            column.maximum,
+            column.mean,
+            column.median,
+            column.standard_deviation,
+        )
+        for column in result.columns
+    ] == [
+        ("order_id", "int64", 0, 0.0, 3, 1, 4, 2.25, 2.0, 1.2583057392117916),
+        ("amount", "float64", 2, 0.5, 2, 10.0, 30.0, 20.0, 20.0, 14.142135623730951),
+        ("category", "object", 1, 0.25, 2, None, None, None, None, None),
+    ]
+    assert result.memory_usage_bytes > 0
+    assert result.constant_column_count == 0
 
 
 def test_profile_dataframe_excludes_nulls_from_unique_count() -> None:
