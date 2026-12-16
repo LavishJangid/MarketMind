@@ -1,6 +1,6 @@
 # MarketMind Project Status
 
-## Current milestone: MM-081 — Project State Audit & Documentation Re-baseline
+## Current milestone: MM-082 — Retail Reliability & Pandas Compatibility
 
 Milestone 1 (Foundation) and the Presentation Layer Shell & Overview are complete.
 MM-021 added the backend dataset record value object, MM-022 added safe storage
@@ -1128,5 +1128,30 @@ MM-081 is a repository audit and documentation re-baseline. It does not introduc
 - [x] Ruff checks passed.
 - [x] Pytest baseline recorded.
 - [x] Outdated current-milestone heading corrected.
-- [ ] MM-081 documentation change reviewed and committed.
+- [x] MM-081 documentation change reviewed and committed.
 
+---
+
+## MM-082 - Retail Reliability & Pandas Compatibility
+
+### Objective
+Remove a deprecated pandas datetime accessor from Retail weekday aggregation while preserving the existing public output schema and Monday-to-Sunday ordering.
+
+### Implementation
+- Replaced the deprecated `.dt.dayofweek` accessor with the supported `.dt.day_of_week` accessor in `marketmind.retail_weekdays.aggregate_weekday_sales`.
+- Kept aggregation semantics, output columns, dtypes, ordering, and input immutability unchanged.
+- Reused the existing weekday unit tests and Retail dashboard AppTest coverage as regression checks; no behavior change or new dependency is intended.
+
+### Platform verification notes
+- The local Windows baseline recorded in MM-081 skipped nine symlink-dependent cases because the environment lacked symlink-creation privilege (`WinError 1314`).
+- The repository's GitHub Actions workflow runs on `ubuntu-latest`, where these symlink tests are expected to execute; the actual CI result for this milestone must be checked before completion is claimed.
+- The Windows skips are environment constraints, not evidence that the symlink protections failed. The tests retain narrow skips for unsupported/permission-restricted environments.
+
+### Scope boundary
+MM-082 is a focused compatibility and reliability maintenance change. It does not change Retail metrics, dashboard behavior, storage policy, or supported Python versions.
+
+### Completion criteria
+- [x] Deprecated weekday accessor replaced.
+- [x] Existing regression coverage identified.
+- [x] GitHub Actions compile, Ruff, and pytest checks pass.
+- [ ] Pull request reviewed and merged.
