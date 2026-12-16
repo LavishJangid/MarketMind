@@ -63,12 +63,12 @@ def test_report_combines_schema_profile_and_quality_rule_results(
     assert report.dataset_id == "dataset-040"
     assert report.schema_drift == SchemaDriftResult("dataset-040", (), (), ())
     assert report.schema_drift.is_drifted is False
-    assert report.quality_profile == DatasetQualityProfile(
-        row_count=3,
-        column_count=3,
-        duplicate_row_count=0,
-        columns=report.quality_profile.columns,
-    )
+    assert (
+        report.quality_profile.row_count,
+        report.quality_profile.column_count,
+        report.quality_profile.duplicate_row_count,
+    ) == (3, 3, 0)
+    assert report.quality_profile.memory_usage_bytes > 0
     assert report.quality_profile.columns[1].null_count == 1
     assert report.quality_validation.is_valid is False
     assert report.quality_validation.violations[0].rule == "max_null_fraction"
