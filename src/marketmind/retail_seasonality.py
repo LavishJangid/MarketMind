@@ -89,7 +89,8 @@ def aggregate_month_of_year_sales(dataframe: pd.DataFrame) -> pd.DataFrame:
     )
     grouped["average_order_value"] = grouped["gross_revenue"] / grouped["invoice_count"]
     result = grouped.reset_index()
-    result["month_name"] = pd.to_datetime(result["month"], format="%m").dt.month_name().astype("string")
+    month_names = pd.to_datetime(result["month"], format="%m").dt.month_name()
+    result["month_name"] = month_names.astype("string")
     result = result.loc[:, columns]
     result["gross_revenue"] = result["gross_revenue"].astype("float64")
     result["units_sold"] = result["units_sold"].astype("int64")
