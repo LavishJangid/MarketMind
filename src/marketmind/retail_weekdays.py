@@ -37,7 +37,7 @@ def aggregate_weekday_sales(dataframe: pd.DataFrame) -> pd.DataFrame:
     if sales.empty:
         return _empty_weekday_sales()
 
-    sales = sales.assign(weekday_number=sales["invoice_date"].dt.dayofweek)
+    sales = sales.assign(weekday_number=sales["invoice_date"].dt.day_of_week)
     result = sales.groupby("weekday_number", sort=True).agg(
         gross_revenue=("revenue", "sum"),
         units_sold=("quantity", "sum"),
