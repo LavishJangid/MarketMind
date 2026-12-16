@@ -1,6 +1,6 @@
 # MarketMind Project Status
 
-## Current milestone: MM-084 — Retail Weekly & Calendar-Month Comparisons
+## Current milestone: MM-085 — Advanced Dataset Quality Profiling
 
 Milestone 1 (Foundation) and the Presentation Layer Shell & Overview are complete.
 MM-021 added the backend dataset record value object, MM-022 added safe storage
@@ -1205,5 +1205,34 @@ Extend Retail time-series summaries with Monday-start weekly aggregation and des
 - [x] Existing Retail time aggregation APIs and validation contract audited.
 - [x] Weekly and month-of-year aggregation APIs implemented.
 - [x] Focused tests added for calendar boundaries, cross-year grouping, empty data, invalid input, and immutability.
-- [ ] GitHub Actions checks pass on all supported operating systems.
+- [x] GitHub Actions checks pass on all supported operating systems.
+- [x] Pull request reviewed and merged as `af91ff6`.
+
+
+---
+
+## MM-085 — Advanced Dataset Quality Profiling
+
+### Objective
+Extend the existing read-only dataset quality profile with diagnostics for blank strings, non-finite numeric values, constant columns, and deep memory usage.
+
+### Implementation
+- Extended immutable column profiles with blank-string counts, positive/negative infinity counts, per-column deep memory usage, and a constant-column indicator.
+- Extended dataset profiles with total deep memory usage (including the index) and a constant-column count.
+- Numeric descriptive statistics now exclude positive and negative infinity; non-finite values are counted separately rather than distorting means and ranges.
+- Expanded the registered-dataset quality dashboard to show the new dataset- and column-level diagnostics.
+- Preserved existing schema validation, configurable quality rules, read-only behavior, and profile fields.
+
+### Interpretation boundary
+- Memory usage is pandas deep in-memory usage, not Parquet file size or peak process memory.
+- A constant column has exactly one distinct non-null value and at least one row; all-null and empty columns are not classified as constant.
+- Blank strings are whitespace-only string values; nulls remain counted separately.
+- Infinite values are excluded from numeric descriptive statistics and counted explicitly. No automatic data cleaning or repair is performed.
+
+### Completion criteria
+- [x] Existing quality profiling, quality rules, schema drift, and dashboard audited to avoid duplicating existing capabilities.
+- [x] Advanced column and dataset diagnostics implemented.
+- [x] Dashboard displays new diagnostics without changing stored data.
+- [x] Focused regression tests added for blank strings, constant columns, memory usage, and infinite values.
+- [ ] Ruff, full pytest suite, and GitHub Actions matrix pass.
 - [ ] Pull request reviewed and merged.

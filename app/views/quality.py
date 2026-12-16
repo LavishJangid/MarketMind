@@ -203,6 +203,8 @@ def render_dataset_quality_dashboard(settings: Settings) -> None:
             KpiItem(label="Columns", value=f"{profile.column_count:,}"),
             KpiItem(label="Duplicate rows", value=f"{profile.duplicate_row_count:,}"),
             KpiItem(label="Quality violations", value=f"{violation_count:,}"),
+            KpiItem(label="Memory usage", value=f"{profile.memory_usage_bytes:,} B"),
+            KpiItem(label="Constant columns", value=f"{profile.constant_column_count:,}"),
             KpiItem(label="Validation status", value=status),
         ]
     )
@@ -217,7 +219,11 @@ def render_dataset_quality_dashboard(settings: Settings) -> None:
                         "Data type": column.dtype,
                         "Null count": column.null_count,
                         "Null %": f"{column.null_fraction:.1%}",
+                        "Blank strings": column.blank_string_count,
                         "Unique values": column.unique_count,
+                        "Constant": column.is_constant,
+                        "Infinite values": column.non_finite_count,
+                        "Memory (bytes)": column.memory_usage_bytes,
                         "Minimum": column.minimum,
                         "Maximum": column.maximum,
                         "Mean": column.mean,

@@ -27,6 +27,10 @@ class ColumnQualityProfile:
     mean: float | None = None
     median: float | None = None
     standard_deviation: float | None = None
+    blank_string_count: int = 0
+    non_finite_count: int = 0
+    memory_usage_bytes: int = 0
+    is_constant: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +41,8 @@ class DatasetQualityProfile:
     column_count: int
     duplicate_row_count: int
     columns: tuple[ColumnQualityProfile, ...]
+    memory_usage_bytes: int = 0
+    constant_column_count: int = 0
 
 
 def _python_number(value: Any) -> Real | None:
@@ -49,13 +55,16 @@ def _python_number(value: Any) -> Real | None:
 
 
 def profile_dataframe(dataframe: pd.DataFrame) -> DatasetQualityProfile:
-    """Profile nulls, cardinality, duplicate rows, and numeric column statistics.
+    """Profile completeness, cardinality, duplicates, and advanced diagnostics.
 
     Null fractions use the total row count as denominator and are zero for an
     empty DataFrame. Unique counts exclude null values. Numeric descriptive
-    statistics ignore nulls; standard deviation uses pandas' sample convention
-    (ddof=1), and unavailable statistics are represented by None.
+    statistics ignore null and infinite values; non-finite values are counted
+    separately. Standard deviation uses pandas' sample convention (ddof=1).
+    Blank strings are whitespace-only string values. A column is constant when
+    it has exactly one distinct non-null value and at least one row.
 
+    Memory metrics use pandas deep in-memory usage, not Parquet file size.
     Column names must be unique, non-empty strings. The input is never modified.
     """
     if not isinstance(dataframe, pd.DataFrame):
@@ -73,16 +82,28 @@ def profile_dataframe(dataframe: pd.DataFrame) -> DatasetQualityProfile:
         mean: float | None = None
         median: float | None = None
         standard_deviation: float | None = None
+        non_finite_count = 0
 
         if is_numeric_dtype(series.dtype) and not is_bool_dtype(series.dtype):
-            minimum = _python_number(series.min())
-            maximum = _python_number(series.max())
-            mean_value = _python_number(series.mean())
-            median_value = _python_number(series.median())
-            std_value = _python_number(series.std())
+            non_finite_mask = series.isin([float("inf"), float("-inf")])
+            non_finite_count = int(non_finite_mask.sum())
+            finite_values = series.loc[~non_finite_mask].dropna()
+            minimum = _python_number(finite_values.min())
+            maximum = _python_number(finite_values.max())
+            mean_value = _python_number(finite_values.mean())
+            median_value = _python_number(finite_values.median())
+            std_value = _python_number(finite_values.std())
             mean = float(mean_value) if mean_value is not None else None
             median = float(median_value) if median_value is not None else None
             standard_deviation = float(std_value) if std_value is not None else None
+
+        blank_string_count = 0
+        if series.dtype == object or isinstance(series.dtype, pd.StringDtype):
+            blank_string_count = int(
+                series.map(
+                    lambda value: isinstance(value, str) and not value.strip()
+                ).sum()
+            )
 
         profiles.append(
             ColumnQualityProfile(
@@ -96,6 +117,10 @@ def profile_dataframe(dataframe: pd.DataFrame) -> DatasetQualityProfile:
                 mean=mean,
                 median=median,
                 standard_deviation=standard_deviation,
+                blank_string_count=blank_string_count,
+                non_finite_count=non_finite_count,
+                memory_usage_bytes=int(series.memory_usage(index=False, deep=True)),
+                is_constant=(row_count > 0 and unique_count == 1),
             )
         )
 
@@ -104,4 +129,6 @@ def profile_dataframe(dataframe: pd.DataFrame) -> DatasetQualityProfile:
         column_count=len(profiles),
         duplicate_row_count=int(dataframe.duplicated().sum()),
         columns=tuple(profiles),
+        memory_usage_bytes=int(dataframe.memory_usage(index=True, deep=True).sum()),
+        constant_column_count=sum(column.is_constant for column in profiles),
     )
