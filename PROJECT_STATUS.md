@@ -1,6 +1,6 @@
 # MarketMind Project Status
 
-## Current milestone: MM-082 — Retail Reliability & Pandas Compatibility
+## Current milestone: MM-083 — Cross-Platform Filesystem Verification
 
 Milestone 1 (Foundation) and the Presentation Layer Shell & Overview are complete.
 MM-021 added the backend dataset record value object, MM-022 added safe storage
@@ -1154,4 +1154,31 @@ MM-082 is a focused compatibility and reliability maintenance change. It does no
 - [x] Deprecated weekday accessor replaced.
 - [x] Existing regression coverage identified.
 - [x] GitHub Actions compile, Ruff, and pytest checks pass.
+- [x] Pull request reviewed and merged.
+
+
+---
+
+## MM-083 - Cross-Platform Filesystem Verification
+
+### Objective
+Run the existing filesystem, registry, and Parquet storage regression suite across supported desktop and Linux operating systems.
+
+### Implementation
+- Expanded the GitHub Actions test workflow to run on Ubuntu, Windows, and macOS using Python 3.12.
+- Kept the existing narrow symlink skips for operating systems or runner environments that cannot create symbolic links.
+- Reused the existing path traversal, trusted-root, symlink containment, Parquet round-trip, and atomic-write tests; no production storage behavior or dependency changed.
+
+### Verification notes
+- The workflow matrix must complete successfully on all three operating systems before this milestone is considered complete.
+- A symlink-specific test skipped because the runner lacks symlink privilege is reported as a skip, not as a passing symlink execution.
+- The existing Windows local baseline includes nine symlink-related skips caused by WinError 1314.
+
+### Scope boundary
+MM-083 adds CI platform coverage only. It does not alter the storage API, path policy, registry format, or dataset-writing semantics.
+
+### Completion criteria
+- [x] Existing cross-platform storage regression coverage audited.
+- [x] CI matrix configured for Ubuntu, Windows, and macOS.
+- [ ] All platform workflow jobs completed successfully.
 - [ ] Pull request reviewed and merged.
