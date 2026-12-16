@@ -1,6 +1,6 @@
 # MarketMind Project Status
 
-## Current milestone: Milestone 2 — Dataset Registry & Ingestion
+## Current milestone: MM-081 — Project State Audit & Documentation Re-baseline
 
 Milestone 1 (Foundation) and the Presentation Layer Shell & Overview are complete.
 MM-021 added the backend dataset record value object, MM-022 added safe storage
@@ -1084,4 +1084,49 @@ the GitHub Actions Tests workflow is green. MM-031 metadata inspection is comple
   filters, plus explicit empty/error states and no sample records.
 - Added API and Streamlit AppTest coverage for valid, missing, and filtered
   cross-industry datasets.
+---
+
+## MM-081 - Project State Audit & Documentation Re-baseline
+
+### Objective
+Audit the existing repository, verify its development baseline, and align project documentation with the implementation completed through MM-080.
+
+### Repository audit
+- Active working directory: `C:\MarketMind-MM081`
+- Branch: `main`
+- Baseline commit: `1e43da6`
+- Repository was clean before this documentation update.
+- Source package contains 41 Python modules.
+- Application contains 13 files across the Streamlit entry point, UI components, and industry views.
+- Supported industry areas include Retail, Banking & Marketing, and Hospitality.
+
+### Environment and verification
+- Python: 3.13.7
+- Dependencies installed using `pip install -e ".[dev]"`.
+- `python -m compileall -q src app tests` - passed.
+- `python -m ruff check .` - passed.
+- `python -m pytest -q` - 556 passed, 9 skipped, 0 failed.
+
+### Verification limitations
+- Nine tests were skipped because Windows could not create the required symbolic links (`WinError 1314`).
+- Thirteen deprecation warnings were observed in Retail weekday-related tests, originating from `.dt.dayofweek` in `src/marketmind/retail_weekdays.py`.
+- This verification represents the local Python 3.13.7 environment; it does not independently confirm a fresh Python 3.12 CI run.
+
+### Documentation findings
+- The README describes the implemented multi-industry analytics platform and its current setup instructions.
+- The previous current-milestone heading incorrectly referred to Milestone 2.
+- The current-milestone heading has been updated to MM-081.
+- Future capabilities must not be described as implemented until they have been developed and verified.
+
+### Scope boundary
+MM-081 is a repository audit and documentation re-baseline. It does not introduce new analytics, models, APIs, integrations, or dashboard functionality.
+
+### Completion criteria
+- [x] Repository structure audited.
+- [x] Python configuration and dependencies reviewed.
+- [x] Local compile check passed.
+- [x] Ruff checks passed.
+- [x] Pytest baseline recorded.
+- [x] Outdated current-milestone heading corrected.
+- [ ] MM-081 documentation change reviewed and committed.
 
