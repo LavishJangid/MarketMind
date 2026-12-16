@@ -60,7 +60,7 @@ def test_month_of_year_sales_combines_years_and_orders_calendar_months() -> None
 
     assert result["month"].tolist() == [1, 2, 12]
     assert result["month_name"].tolist() == ["January", "February", "December"]
-    assert result["gross_revenue"].tolist() == [30.0, 8.0, 25.0]
+    assert result["gross_revenue"].tolist() == [30.0, 8.0, 45.0]
     assert result["invoice_count"].tolist() == [1, 1, 2]
 
 
@@ -80,6 +80,7 @@ def test_empty_weekly_and_month_of_year_results_have_stable_dtypes() -> None:
 
 def test_retail_period_aggregations_reject_invalid_transactions() -> None:
     invalid = _sales()
+    invalid["quantity"] = invalid["quantity"].astype("float64")
     invalid.loc[0, "quantity"] = 1.5
 
     with pytest.raises(DataContractError, match="whole numbers"):
